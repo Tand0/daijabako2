@@ -12,6 +12,7 @@ import android.graphics.drawable.BitmapDrawable;
 import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -29,6 +30,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
@@ -142,6 +144,72 @@ public class MainActivityTest {
                     && selected(map).get(0).x == GameConst.WINDOW_MAP_X - 4
                     && Math.abs(selected(map).get(0).y - GameConst.WINDOW_MAP_Y / 2) <= 1);
         }
+    }
+
+    @Test
+    public void 行動の割合を決めて反映できる() {
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            pressUntil(scenario, Screen.Phase.MY_TURN);
+            AtomicReference<OrderData> before = new AtomicReference<>();
+            int fight = 2;
+            scenario.onActivity(a -> {
+                before.set(game(a).getScreen().getValue().order);
+                a.findViewById(R.id.order).performClick();
+                for (int i = 0; i < before.get().getRates().length; i++) {
+                    press(a, i, R.id.order_minus, 10);
+                }
+                press(a, fight, R.id.order_plus, 4);
+            });
+            // 画面を作り直しても、編集中の割合が残る
+            scenario.recreate();
+            scenario.onActivity(a -> sheet(a).findViewById(R.id.order_apply).performClick());
+            waitForOrder(scenario, order -> order.getRates()[fight] == 4
+                    && Arrays.stream(order.getRates()).sum() == 4);
+            // 何度反映しても、収入は増えない
+            for (int i = 0; i < 3; i++) {
+                scenario.onActivity(a -> sheet(a).findViewById(R.id.order_apply).performClick());
+            }
+            SystemClock.sleep(500);
+            waitForOrder(scenario, order -> order.money == before.get().money);
+
+            // すべて0なら、おまかせの割合になる
+            scenario.onActivity(a -> {
+                press(a, fight, R.id.order_minus, 4);
+                sheet(a).findViewById(R.id.order_apply).performClick();
+            });
+            waitForOrder(scenario, order -> 1 < Arrays.stream(order.getRates()).filter(r -> 0 < r).count());
+
+            // ターンが終わると閉じる
+            scenario.onActivity(a -> game(a).action(State.ACTION_TYPE.TURN_END));
+            AtomicReference<Boolean> closed = new AtomicReference<>(false);
+            for (int i = 0; i < 60 && !closed.get(); i++) {
+                SystemClock.sleep(50);
+                scenario.onActivity(a -> closed.set(
+                        a.getSupportFragmentManager().findFragmentByTag(OrderSheet.TAG) == null));
+            }
+            assertTrue(closed.get());
+        }
+    }
+
+    private static View sheet(MainActivity a) {
+        return a.getSupportFragmentManager().findFragmentByTag(OrderSheet.TAG).requireView();
+    }
+
+    private static void press(MainActivity a, int row, int buttonId, int times) {
+        View button = ((ViewGroup) sheet(a).findViewById(R.id.order_rows))
+                .getChildAt(row).findViewById(buttonId);
+        for (int i = 0; i < times && button.isEnabled(); i++) {
+            button.performClick();
+        }
+    }
+
+    private static void waitForOrder(ActivityScenario<MainActivity> scenario, Predicate<OrderData> goal) {
+        AtomicReference<Boolean> done = new AtomicReference<>(false);
+        for (int i = 0; i < 60 && !done.get(); i++) {
+            SystemClock.sleep(50);
+            scenario.onActivity(a -> done.set(goal.test(game(a).getScreen().getValue().order)));
+        }
+        assertTrue("行動方針が期待した状態にならない", done.get());
     }
 
     private static List<MapData.Place> selected(MapData map) {

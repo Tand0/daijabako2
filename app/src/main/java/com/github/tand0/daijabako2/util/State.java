@@ -459,12 +459,15 @@ public class State {
 	public void action(int[] selectRate) {
 		try {
 			bQueue.put(()->{
+				if (now != NOW.SELECT_CONT_WAIT) {
+					return; // 他の国の割合を書き換えないようにする
+				}
 				for (int j = 0 ; j < selectRate.length ; j++) {
 					myContry.selectRate[j] = selectRate[j];
 				}
 				//
-				// 再度学習
-				thinkingTime();
+				// 行動を決め直す(収入はターンの先頭で済んでいるので増やさない)
+				decideSelection();
 				//
 				// テーブルに反映
 				view.updateTableValue();
@@ -731,7 +734,11 @@ public class State {
 				+ (myContry.getLocationSet().stream().mapToInt(e->e.getTecnic()).sum()/10);//補正付き
 		myContry.setMoney(money);
 		//
-		// 生きている人にランダムに行動を配布
+		decideSelection();
+	}
+	
+	/** 生きている人にランダムに行動を配布 */
+	protected void decideSelection() {
 		this.myContry.getArivePersonList().stream().forEachOrdered(person->thinkingTimeOne(person));
 	}
 	

@@ -19,6 +19,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.widget.NestedScrollView;
+import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.github.tand0.daijabako2.util.EventLocation;
@@ -46,6 +47,7 @@ public class MainActivity extends AppCompatActivity {
     private MaterialButton nextButton;
     private MaterialButton speedButton;
     private MaterialButton turnButton;
+    private MaterialButton orderButton;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -72,10 +74,12 @@ public class MainActivity extends AppCompatActivity {
         nextButton = findViewById(R.id.next);
         speedButton = findViewById(R.id.speed);
         turnButton = findViewById(R.id.turn_end);
+        orderButton = findViewById(R.id.order);
 
         game = new ViewModelProvider(this).get(GameViewModel.class);
         nextButton.setOnClickListener(v -> game.action(State.ACTION_TYPE.IGNRE));
         speedButton.setOnClickListener(v -> game.action(State.ACTION_TYPE.SPEED_UP));
+        orderButton.setOnClickListener(v -> openOrder());
         setUpMap();
         game.getScreen().observe(this, this::show);
     }
@@ -107,6 +111,14 @@ public class MainActivity extends AppCompatActivity {
 
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private void openOrder() {
+        FragmentManager manager = getSupportFragmentManager();
+        // 連打しても1枚だけ開く
+        if (!manager.isStateSaved() && manager.findFragmentByTag(OrderSheet.TAG) == null) {
+            new OrderSheet().showNow(manager, OrderSheet.TAG);
+        }
     }
 
     private void setUpMap() {
@@ -166,6 +178,7 @@ public class MainActivity extends AppCompatActivity {
         speedButton.setEnabled(playing);
         speedButton.setText(SPEED_LABELS[Math.min(screen.speed, SPEED_LABELS.length - 1)]);
 
+        orderButton.setVisibility(screen.order == null ? View.INVISIBLE : View.VISIBLE);
         if (screen.phase == Screen.Phase.END) {
             turnButton.setVisibility(View.VISIBLE);
             turnButton.setText(R.string.restart);

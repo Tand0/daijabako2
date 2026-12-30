@@ -152,6 +152,7 @@ public class GameViewModel extends AndroidViewModel {
             String background = GameConst.BACK_NORMAL;
             String figure = bigEvent != null ? bigEvent : GameConst.NARRATOR;
             MapData map = mapVisible && bigEvent == null ? MapData.of(game, terrain) : null;
+            OrderData order = null;
             switch (game.getNow()) {
                 case START_PRE:
                 case START:
@@ -164,6 +165,7 @@ public class GameViewModel extends AndroidViewModel {
                     break;
                 case SELECT_CONT_WAIT:
                     phase = Screen.Phase.MY_TURN;
+                    order = OrderData.of(game.getMyContry());
                     break;
                 case MOVE_PRE:
                 case MOVE_PERSOPN_PRE:
@@ -177,7 +179,7 @@ public class GameViewModel extends AndroidViewModel {
                     break;
                 default:
             }
-            return new Screen(phase, background, figure, miniEvent, map, title,
+            return new Screen(phase, background, figure, miniEvent, map, order, title,
                     new ArrayList<>(lines), game.getSpeedUpFlag());
         }
 

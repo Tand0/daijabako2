@@ -21,4 +21,31 @@
     <string name="option_technic">技術力</string>
     <string name="option_near">近接</string>
     <string name="option_picture">絵地図</string>
+    <string name="order">行動</string>
+    <string name="order_title">%1$sの行動方針(お金%2$d)</string>
+    <string name="order_applied">この割合で行動が決まっています</string>
+    <string name="order_edited">まだ反映していません</string>
+    <string name="order_zero">すべて0で反映すると、割合をおまかせで決めます</string>
+    <string name="order_hint">%1$s MP%2$+d</string>
+    <string name="order_result">%1$d%%\n%2$d人</string>
+    <string name="order_minus">%1$sを減らす</string>
+    <string name="order_plus">%1$sを増やす</string>
+    <string name="minus">−</string>
+    <string name="plus">＋</string>
+    <string name="order_apply">反映</string>
+    <string name="order_close">閉じる</string>
+    <string name="order_note">人数は、今のターンにその行動をする人の数です。反映するたびに、割合に従って全員の行動を選び直します。\nMPが足りない人は休憩、敵国にいる人はたたかう、お金が少ないときは搾取になります。</string>
+    <!-- 並びはSelectionData.DATAと同じ -->
+    <string-array name="order_hints">
+        <item>どこかへ移動する。</item>
+        <item>自国内を守りに動く。</item>
+        <item>他国の地域を攻める。</item>
+        <item>敵のいない地域へ移る。</item>
+        <item>人と技術力を増やす。</item>
+        <item>お金を集める。</item>
+        <item>他国にお金を求める。</item>
+        <item>他国と仲良くなる。</item>
+        <item>他国どうしの仲を裂く。</item>
+        <item>体力を回復する。</item>
+    </string-array>
 </resources>
