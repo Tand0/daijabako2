@@ -185,7 +185,7 @@ public class State {
 				if (speedUpFlag <= 0) {
 					speed = Integer.MAX_VALUE;
 				} else if (speedUpFlag <= 1) {
-					speed = 50000;
+					speed = 3000;
 				} else if (speedUpFlag <= 2) {
 					speed = 1000;
 				} else if (speedUpFlag <= 3) {
@@ -302,7 +302,7 @@ public class State {
 			view.showBase(this.bigEvent,true,true);
 			break;
 		case SELECT_CONT_WAIT:
-			if (turnEndFlag) {
+			if (turnEndFlag || skipTurnFlag) {
 				turnEndFlag = false;
 				now = NOW.SELECT_CONT_WAIT_POST;
 			}
@@ -436,13 +436,18 @@ public class State {
 		try {
 			bQueue.put(()->{
 				if (type == ACTION_TYPE.SPEED_UP) {
-					speedUpFlag = speedUpFlag < 3 ? speedUpFlag + 1: 0;
+					// 自動のときは、止まってしまう0にはしない
+					speedUpFlag = speedUpFlag < 3 ? speedUpFlag + 1: (skipTurnFlag ? 1 : 0);
 				} else if (type == ACTION_TYPE.IGNRE) {
-					speedUpFlag = 0;
+					if (!skipTurnFlag) {
+						speedUpFlag = 0;
+					}
 				} else if (type == ACTION_TYPE.EXTRNAL_TURNSTART) {
 					this.skipTurnFlag = false;
+					speedUpFlag = 0;
 				} else if (type == ACTION_TYPE.EXTRNAL_TURNEND) {
 					this.skipTurnFlag = true;
+					speedUpFlag = Math.max(speedUpFlag,1);
 				} else {
 					this.turnEndFlag = true;
 				}
@@ -528,6 +533,23 @@ public class State {
 						&& ((toLocation == null)
 							|| person.getLocation().getLocationSet().contains(toLocation))) {
 					person.setToLocation(toLocation);
+				}
+			});
+		} catch (InterruptedException e) {
+			e.printStackTrace();
+		}
+	}
+	
+	/**
+	 * 自分で動かす国かどうかを切り替える
+	 * @param contry 国。１つ目の国は必ず自分で動かすので、切り替えられない
+	 * @param pcFlag 自分で動かすときtrue
+	 */
+	public void setPc(EventContry contry,boolean pcFlag) {
+		try {
+			bQueue.put(()->{
+				if ((now == NOW.SELECT_CONT_WAIT) && (contry != d.getContryList().get(0))) {
+					contry.setPc(pcFlag);
 				}
 			});
 		} catch (InterruptedException e) {
@@ -1144,6 +1166,14 @@ public class State {
     	return d;
     }
     
+	/**
+	 * 自動でターンを進めているか？
+	 * @return 自動のときtrue
+	 */
+	public boolean isAuto() {
+		return this.skipTurnFlag;
+	}
+	
     /**
      * スピードアップフラグの取得 
      * @return 結果

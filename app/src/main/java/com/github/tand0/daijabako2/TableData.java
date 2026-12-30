@@ -1,0 +1,72 @@
+package com.github.tand0.daijabako2;
+
+import com.github.tand0.daijabako2.util.EventContry;
+import com.github.tand0.daijabako2.util.EventLocation;
+import com.github.tand0.daijabako2.util.EventPerson;
+import com.github.tand0.daijabako2.util.State;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
+
+/** 一覧の内容。ゲームのスレッドで作り、作ったあとは変わらない */
+final class TableData {
+
+    /** 1つの国 */
+    static final class Country {
+        /** 操作をゲームに伝えるためのもの。画面側で中身を読み書きしないこと */
+        final EventContry contry;
+        final String title;
+        final int persons;
+        final int money;
+        /** 自分で動かす国か */
+        final boolean mine;
+        final List<EventLocation> locations;
+        /** ほかの国への友好度。並びは国の番号と同じ */
+        private final int[] likes;
+
+        private Country(EventContry contry) {
+            this.contry = contry;
+            title = contry.getTitle();
+            persons = contry.getArivePersonList().size();
+            money = contry.getMoney();
+            mine = contry.isPc();
+            locations = new ArrayList<>(contry.getLocationSet());
+            likes = contry.getLike().clone();
+        }
+
+        int getLike(int number) {
+            return likes[number];
+        }
+    }
+
+    /** 国の番号の順 */
+    final List<Country> countries = new ArrayList<>();
+    final List<MapData.Place> places;
+    /** 選択した地域のとなりの地域(選択した地域は除く) */
+    final List<MapData.Place> nearPlaces;
+    /** 選択した地域にいる人 */
+    final List<PersonData> selectedPeople;
+
+    private TableData(State state, MapData map) {
+        for (EventContry contry : state.getData().getContryList()) {
+            countries.add(new Country(contry));
+        }
+        places = map.places;
+        nearPlaces = places.stream()
+                .filter(place -> !place.selected && places.stream().anyMatch(other ->
+                        other.selected && other.location.getLocationSet().contains(place.location)))
+                .collect(Collectors.toList());
+        List<EventLocation> targets = state.getTargetLocationList();
+        List<EventPerson> persons = state.getData().getContryList().stream()
+                .flatMap(contry -> contry.getArivePersonList().stream())
+                .filter(person -> targets.contains(person.getLocation()))
+                .collect(Collectors.toList());
+        selectedPeople = PersonData.of(persons);
+    }
+
+    /** ゲームの状態を写し取る。ゲームのスレッドから呼ぶこと */
+    static TableData of(State state, MapData map) {
+        return new TableData(state, map);
+    }
+}

@@ -48,6 +48,8 @@ public class MainActivity extends AppCompatActivity {
     private MaterialButton turnButton;
     private MaterialButton orderButton;
     private MaterialButton peopleButton;
+    private MaterialButton tablesButton;
+    private MaterialButton autoButton;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -80,6 +82,9 @@ public class MainActivity extends AppCompatActivity {
         nextButton.setOnClickListener(v -> game.action(State.ACTION_TYPE.IGNRE));
         speedButton.setOnClickListener(v -> game.action(State.ACTION_TYPE.SPEED_UP));
         orderButton.setOnClickListener(v -> new OrderSheet().open(getSupportFragmentManager()));
+        tablesButton = findViewById(R.id.tables);
+        tablesButton.setOnClickListener(v -> new TablesSheet().open(getSupportFragmentManager()));
+        autoButton = findViewById(R.id.auto);
         peopleButton = findViewById(R.id.people);
         peopleButton.setOnClickListener(v -> new PeopleSheet().open(getSupportFragmentManager()));
         setUpMap();
@@ -172,7 +177,14 @@ public class MainActivity extends AppCompatActivity {
         speedButton.setEnabled(playing);
         speedButton.setText(SPEED_LABELS[Math.min(screen.speed, SPEED_LABELS.length - 1)]);
 
-        orderButton.setVisibility(screen.order == null ? View.INVISIBLE : View.VISIBLE);
+        orderButton.setVisibility(screen.order == null ? View.GONE : View.VISIBLE);
+        tablesButton.setVisibility(screen.tables == null ? View.GONE : View.VISIBLE);
+        autoButton.setEnabled(playing);
+        autoButton.setText(screen.auto ? R.string.auto_on : R.string.auto_off);
+        autoButton.setOnClickListener(v -> game.action(screen.auto
+                ? State.ACTION_TYPE.EXTRNAL_TURNSTART : State.ACTION_TYPE.EXTRNAL_TURNEND));
+        // 自動の間は触らなくても進むので、画面が消えないようにする
+        autoButton.setKeepScreenOn(screen.auto && playing);
         peopleButton.setVisibility(screen.order == null ? View.GONE : View.VISIBLE);
         if (screen.phase == Screen.Phase.END) {
             turnButton.setVisibility(View.VISIBLE);

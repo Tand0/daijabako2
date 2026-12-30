@@ -65,4 +65,37 @@
     <string name="person_warning">MPが足りないので、この行動は失敗します</string>
     <string name="person_note">選ぶとすぐに決まります。「行動」の画面で「反映」を押すと、全員の行動が選び直されます。</string>
     <string name="person_back">戻る</string>
+    <string name="auto_off">自動</string>
+    <string name="auto_on">自動を止める</string>
+    <string name="tables">一覧</string>
+    <string name="table_select">すべてマップで選ぶ</string>
+    <string name="table_sort">並べ替え ▼</string>
+    <string name="table_note">押すと、マップで選ばれます</string>
+    <string name="table_note_people">仲間を押すと行動を決められます。ほかの国の人は、居場所がマップで選ばれます</string>
+    <string name="table_note_country">押すと、領土がマップで選ばれます。右のスイッチを入れた国は、自分で動かせます</string>
+    <string name="table_empty_mine">自国の地域はありません</string>
+    <string name="table_empty_selected">マップで地域を選んでから開くと、ここに出ます</string>
+    <string name="table_empty_people">選んだ地域には誰もいません</string>
+    <string name="table_no_country">空き地</string>
+    <string name="table_mine_description">%1$sを自分で動かす</string>
+    <string name="table_country">地域%1$d　人数%2$d　お金%3$d\n友好度: %4$s</string>
+    <string name="table_like">%1$s %2$d</string>
+    <string name="table_place">%1$s　技術力%2$d　自国%3$d人　他国%4$d人</string>
+    <string name="table_person">%1$s　%2$s\n%3$s</string>
+    <!-- 並びはTablesSheet.Tableと同じ -->
+    <string-array name="table_tabs">
+        <item>国</item>
+        <item>自領地</item>
+        <item>全地域</item>
+        <item>選択地</item>
+        <item>周辺地</item>
+        <item>選択人</item>
+    </string-array>
+    <string-array name="table_sorts">
+        <item>元の順</item>
+        <item>国ごと</item>
+        <item>技術力の高い順</item>
+        <item>自国の人数の多い順</item>
+        <item>他国の人数の多い順</item>
+    </string-array>
 </resources>

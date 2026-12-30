@@ -134,7 +134,7 @@ public class GameViewModel extends AndroidViewModel {
 
         @Override
         public void updateTableValue() {
-            // 表は残作業4で移植する
+            // 一覧はshowBaseのたびに作るので、ここですることはない
         }
 
         @Override
@@ -182,8 +182,12 @@ public class GameViewModel extends AndroidViewModel {
                     break;
                 default:
             }
-            return new Screen(phase, background, figure, miniEvent, map, order, title,
-                    new ArrayList<>(lines), game.getSpeedUpFlag());
+            TableData tables = null;
+            if (phase == Screen.Phase.MY_TURN || phase == Screen.Phase.END) {
+                tables = TableData.of(game, map != null ? map : MapData.of(game, terrain));
+            }
+            return new Screen(phase, background, figure, miniEvent, map, order, tables, title,
+                    new ArrayList<>(lines), game.getSpeedUpFlag(), game.isAuto());
         }
 
         private String emptyToNull(String text) {

@@ -41,12 +41,19 @@ public abstract class TurnSheet extends BottomSheetDialogFragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
         game = new ViewModelProvider(requireActivity()).get(GameViewModel.class);
         game.getScreen().observe(getViewLifecycleOwner(), screen -> {
-            if (screen.order == null) {
+            if (!update(screen)) {
                 dismiss();
-            } else {
-                refresh(screen.order);
             }
         });
+    }
+
+    /** 新しい内容を受け取る。もう開いていられないときはfalseを返す */
+    boolean update(Screen screen) {
+        if (screen.order == null) {
+            return false;
+        }
+        refresh(screen.order);
+        return true;
     }
 
     /** 新しい内容を表示する */

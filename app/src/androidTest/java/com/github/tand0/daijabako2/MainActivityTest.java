@@ -29,12 +29,17 @@ import com.github.tand0.daijabako2.util.Message;
 import com.github.tand0.daijabako2.util.SelectionData;
 import com.github.tand0.daijabako2.util.State;
 
+import com.google.android.material.tabs.TabLayout;
+
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -245,6 +250,114 @@ public class MainActivityTest {
                     a.getSupportFragmentManager().findFragmentByTag("PersonSheet").requireView()
                             .findViewById(R.id.person_to).getVisibility()));
         }
+    }
+
+    @Test
+    public void 一覧を見て_動かす国を増やせる() {
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            pressUntil(scenario, Screen.Phase.MY_TURN);
+            AtomicReference<EventLocation> home = new AtomicReference<>();
+            scenario.onActivity(a -> {
+                home.set(game(a).getScreen().getValue().order.people.get(0).location);
+                state(a).action(Collections.singletonList(home.get()), null);
+            });
+            waitForMap(scenario, map -> selected(map).size() == 1);
+            scenario.onActivity(a -> a.findViewById(R.id.tables).performClick());
+
+            TableData[] data = new TableData[1];
+            scenario.onActivity(a -> data[0] = game(a).getScreen().getValue().tables);
+            int[] counts = {data[0].countries.size(), 1, data[0].places.size(), 1,
+                    home.get().getLocationSet().size(), 1};
+            for (int i = 0; i < counts.length; i++) {
+                int tab = i;
+                scenario.onActivity(a -> {
+                    TabLayout tabs = tables(a).findViewById(R.id.table_tabs);
+                    tabs.selectTab(tabs.getTabAt(tab));
+                    RecyclerView list = tables(a).findViewById(R.id.table_list);
+                    assertEquals("表" + tab, counts[tab], list.getAdapter().getItemCount());
+                });
+            }
+
+            // 表を切り替えても、タブの位置は動かない
+            Set<Integer> tops = new HashSet<>();
+            for (int i = 0; i < counts.length; i++) {
+                int tab = i;
+                scenario.onActivity(a -> {
+                    TabLayout tabs = tables(a).findViewById(R.id.table_tabs);
+                    tabs.selectTab(tabs.getTabAt(tab));
+                });
+                SystemClock.sleep(700);
+                scenario.onActivity(a -> {
+                    int[] position = new int[2];
+                    tables(a).findViewById(R.id.table_tabs).getLocationOnScreen(position);
+                    tops.add(position[1]);
+                });
+            }
+            assertEquals(tops.toString(), 1, tops.size());
+
+            // 開いていた表は、画面を作り直しても変わらない
+            scenario.recreate();
+            scenario.onActivity(a -> assertEquals(counts.length - 1,
+                    ((TabLayout) tables(a).findViewById(R.id.table_tabs)).getSelectedTabPosition()));
+
+            // 2つ目の国は切り替えられ、1つ目の国は必ず自分で動かす
+            scenario.onActivity(a -> {
+                state(a).setPc(data[0].countries.get(1).contry, true);
+                state(a).setPc(data[0].countries.get(0).contry, false);
+            });
+            AtomicReference<Boolean> done = new AtomicReference<>(false);
+            for (int i = 0; i < 60 && !done.get(); i++) {
+                SystemClock.sleep(50);
+                scenario.onActivity(a -> {
+                    List<TableData.Country> now = game(a).getScreen().getValue().tables.countries;
+                    done.set(now.get(0).mine && now.get(1).mine);
+                });
+            }
+            assertTrue(done.get());
+        }
+    }
+
+    @Test
+    public void 自動にすると触らなくても進む() {
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            pressUntil(scenario, Screen.Phase.MY_TURN);
+            scenario.onActivity(a -> {
+                a.findViewById(R.id.auto).performClick();
+                game(a).action(State.ACTION_TYPE.SPEED_UP);
+                game(a).action(State.ACTION_TYPE.SPEED_UP);
+            });
+            // 何も押さずに、次のターンが終わって3ターン目に入る(先に決着がつくこともある)
+            AtomicReference<Boolean> done = new AtomicReference<>(false);
+            for (int i = 0; i < 400 && !done.get(); i++) {
+                SystemClock.sleep(100);
+                scenario.onActivity(a -> {
+                    Screen screen = game(a).getScreen().getValue();
+                    assertTrue(screen.auto || screen.phase == Screen.Phase.END);
+                    done.set(screen.title.startsWith("ターン3") || screen.phase == Screen.Phase.END);
+                });
+            }
+            assertTrue(done.get());
+
+            // 止めると、次の自分のターンで待つ
+            scenario.onActivity(a -> {
+                if (game(a).getScreen().getValue().phase != Screen.Phase.END) {
+                    a.findViewById(R.id.auto).performClick();
+                }
+            });
+            SystemClock.sleep(300);
+            scenario.onActivity(a -> {
+                Screen screen = game(a).getScreen().getValue();
+                assertTrue(screen.phase == Screen.Phase.END || (!screen.auto && screen.speed == 0));
+            });
+        }
+    }
+
+    private static State state(MainActivity a) {
+        return game(a).getState();
+    }
+
+    private static View tables(MainActivity a) {
+        return a.getSupportFragmentManager().findFragmentByTag("TablesSheet").requireView();
     }
 
     private static View sheet(MainActivity a) {

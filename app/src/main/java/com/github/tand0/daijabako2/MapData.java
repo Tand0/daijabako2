@@ -88,12 +88,11 @@ final class MapData {
 
     /** 今のゲームの状態を写し取る。ゲームのスレッドから呼ぶこと */
     static MapData of(State state, Bitmap terrain) {
-        EventContry mine = null;
-        for (EventContry contry : state.getData().getContryList()) {
-            if (contry.isPc()) {
-                mine = contry;
-                break;
-            }
+        // 自分で動かす国が複数あるときは、いま順番の来ている国を自国とする
+        EventContry mine = state.getMyContry();
+        if (mine == null || !mine.isPc()) {
+            mine = state.getData().getContryList().stream()
+                    .filter(EventContry::isPc).findFirst().orElse(null);
         }
         List<EventLocation> locations = new ArrayList<>(state.getData().getLocationSet());
         List<Place> places = new ArrayList<>();

@@ -152,15 +152,46 @@
                         android:importantForAccessibility="no"
                         android:scaleType="fitStart" />
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/people"
-                        style="@style/Widget.Material3.Button.TonalButton"
+                    <LinearLayout
                         android:layout_width="wrap_content"
-                        android:layout_height="56dp"
+                        android:layout_height="wrap_content"
                         android:layout_gravity="bottom|start"
                         android:layout_margin="8dp"
-                        android:text="@string/people"
-                        android:visibility="gone" />
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/order"
+                            style="@style/Widget.Material3.Button.TonalButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="56dp"
+                            android:layout_marginEnd="6dp"
+                            android:minWidth="64dp"
+                            android:paddingHorizontal="12dp"
+                            android:text="@string/order"
+                            android:visibility="gone" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/people"
+                            style="@style/Widget.Material3.Button.TonalButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="56dp"
+                            android:layout_marginEnd="6dp"
+                            android:minWidth="64dp"
+                            android:paddingHorizontal="12dp"
+                            android:text="@string/people"
+                            android:visibility="gone" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/tables"
+                            style="@style/Widget.Material3.Button.TonalButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="56dp"
+                            android:layout_marginEnd="6dp"
+                            android:minWidth="64dp"
+                            android:paddingHorizontal="12dp"
+                            android:text="@string/tables"
+                            android:visibility="gone" />
+                    </LinearLayout>
                 </FrameLayout>
             </LinearLayout>
 
@@ -233,7 +264,7 @@
                     android:text="@string/speed_0" />
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/order"
+                    android:id="@+id/auto"
                     style="@style/Widget.Material3.Button.TonalButton"
                     android:layout_width="0dp"
                     android:layout_height="56dp"
@@ -244,8 +275,7 @@
                     app:autoSizeMaxTextSize="14sp"
                     app:autoSizeTextType="uniform"
                     android:paddingHorizontal="4dp"
-                    android:text="@string/order"
-                    android:visibility="invisible" />
+                    android:text="@string/auto_off" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/turn_end"
