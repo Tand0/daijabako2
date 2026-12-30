@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- スタッフロール。先頭が「#」は題名、「*」は見出し。ライブラリを増やしたら、ここにも足す -->
+<resources>
+    <string-array name="credits" translatable="false">
+        <item>#DAIJABAKO 2</item>
+        <item />
+        <item />
+        <item>*MUSIC</item>
+        <item>RandomMind</item>
+        <item>(OpenGameArt.org)</item>
+        <item />
+        <item>Medieval: The Bard\'s Tale</item>
+        <item>Medieval: The Old Tower Inn</item>
+        <item>Medieval: Battle</item>
+        <item>Medieval: Rejoicing</item>
+        <item>Fantasy: Lament for a Warrior\'s Soul</item>
+        <item />
+        <item />
+        <item>*OPEN SOURCE SOFTWARE</item>
+        <item>AndroidX Activity</item>
+        <item>AndroidX Annotation</item>
+        <item>AndroidX AppCompat</item>
+        <item>AndroidX Arch Core</item>
+        <item>AndroidX CardView</item>
+        <item>AndroidX Collection</item>
+        <item>AndroidX Compose Runtime Annotation</item>
+        <item>AndroidX Concurrent Futures</item>
+        <item>AndroidX ConstraintLayout</item>
+        <item>AndroidX CoordinatorLayout</item>
+        <item>AndroidX Core</item>
+        <item>AndroidX CursorAdapter</item>
+        <item>AndroidX CustomView</item>
+        <item>AndroidX DrawerLayout</item>
+        <item>AndroidX DynamicAnimation</item>
+        <item>AndroidX Emoji2</item>
+        <item>AndroidX Fragment</item>
+        <item>AndroidX Graphics Shapes</item>
+        <item>AndroidX Interpolator</item>
+        <item>AndroidX Lifecycle</item>
+        <item>AndroidX Loader</item>
+        <item>AndroidX NavigationEvent</item>
+        <item>AndroidX ProfileInstaller</item>
+        <item>AndroidX RecyclerView</item>
+        <item>AndroidX ResourceInspection</item>
+        <item>AndroidX SavedState</item>
+        <item>AndroidX Startup</item>
+        <item>AndroidX Tracing</item>
+        <item>AndroidX Transition</item>
+        <item>AndroidX VectorDrawable</item>
+        <item>AndroidX VersionedParcelable</item>
+        <item>AndroidX ViewPager</item>
+        <item>AndroidX ViewPager2</item>
+        <item>Material Components for Android</item>
+        <item>Error Prone Annotations</item>
+        <item>Guava ListenableFuture</item>
+        <item>Kotlin Standard Library</item>
+        <item>kotlinx.coroutines</item>
+        <item>JetBrains Annotations</item>
+        <item>JSpecify</item>
+        <item />
+        <item>(Apache License 2.0)</item>
+        <item />
+        <item />
+        <item>*LICENSE</item>
+        <item>GNU General Public License v3.0</item>
+        <item />
+        <item />
+        <item>*IN COOPERATION WITH</item>
+        <item>Claude Code</item>
+        <item />
+        <item />
+        <item>*CREATED BY</item>
+        <item>tand0</item>
+    </string-array>
+    <string name="credits_tap" translatable="false">TAP TO CONTINUE</string>
+</resources>

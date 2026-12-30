@@ -36,9 +36,9 @@ final class Screen {
     }
 
     static final Screen LOADING =
-            new Screen(Phase.LOADING, null, null, null, null, null, null, "", Collections.emptyList(), 0, false, null);
+            new Screen(Phase.LOADING, null, null, null, null, null, null, "", Collections.emptyList(), 0, false, null, false);
     static final Screen ERROR =
-            new Screen(Phase.ERROR, null, null, null, null, null, null, "", Collections.emptyList(), 0, false, null);
+            new Screen(Phase.ERROR, null, null, null, null, null, null, "", Collections.emptyList(), 0, false, null, false);
 
     final Phase phase;
     /** 背景の画像(ないときはnull) */
@@ -61,10 +61,12 @@ final class Screen {
     final boolean auto;
     /** タイトルで選べる、続きの説明(続きがないときはnull) */
     final String saved;
+    /** 天下が統一され、スタッフロールを流すか */
+    final boolean credits;
 
     Screen(Phase phase, String background, String figure, String miniEvent,
            MapData map, OrderData order, TableData tables, String title,
-           List<Line> lines, int speed, boolean auto, String saved) {
+           List<Line> lines, int speed, boolean auto, String saved, boolean credits) {
         this.phase = phase;
         this.background = background;
         this.figure = figure;
@@ -77,5 +79,6 @@ final class Screen {
         this.speed = speed;
         this.auto = auto;
         this.saved = saved;
+        this.credits = credits;
     }
 }

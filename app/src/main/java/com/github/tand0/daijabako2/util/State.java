@@ -1668,6 +1668,16 @@ public class State {
 				|| d.getLocationSet().stream().allMatch(l->d.getLocationToContry(l) != null));
 	}
 	
+	/**
+	 * 天下を統一した国
+	 * @return 領土を持つただ1つの国。2国以上あるときはnull
+	 */
+	public EventContry getUnifier() {
+		List<EventContry> list = d.getContryList().stream()
+				.filter(contry->!contry.getLocationSet().isEmpty()).collect(Collectors.toList());
+		return list.size() == 1 ? list.get(0) : null;
+	}
+	
 	/** ターンの始めに、最後の1か所に追い込まれた国から1人ずつ去る。最後の1人は残る */
 	void leaveCornered() {
 		for (EventContry contry : d.getContryList()) {

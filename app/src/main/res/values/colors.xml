@@ -15,4 +15,5 @@
     <color name="map_battle">#FF7B1FA2</color>
     <color name="map_edge">#99FFFFFF</color>
     <color name="map_frame">#FF6D4C2F</color>
+    <color name="credits">#FFE81F</color>
 </resources>

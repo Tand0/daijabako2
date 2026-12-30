@@ -40,6 +40,8 @@ public class GameViewModel extends AndroidViewModel {
     private final MutableLiveData<Screen> screen = new MutableLiveData<>(Screen.LOADING);
     private final SaveFile saveFile;
     private Session session;
+    /** スタッフロールの流れた行数。画面が作り直されても、続きから流す */
+    float creditsPosition;
     /** 画面どうしで使い回す画像 */
     final AssetImages images;
     /** 音楽。画面が作り直されても鳴り続ける */
@@ -70,6 +72,12 @@ public class GameViewModel extends AndroidViewModel {
         start(false);
     }
 
+    /** スタッフロールが終わったら、保存を消してタイトルに戻る */
+    void finishCredits() {
+        saveFile.delete();
+        restart();
+    }
+
     /** 保存した続きから始める */
     void continueGame() {
         start(true);
@@ -77,6 +85,7 @@ public class GameViewModel extends AndroidViewModel {
 
     private void start(boolean fromSave) {
         stop();
+        creditsPosition = 0;
         screen.setValue(Screen.LOADING);
         session = new Session(fromSave);
         session.thread.start();
@@ -364,7 +373,8 @@ public class GameViewModel extends AndroidViewModel {
                 tables = TableData.of(game, map != null ? map : MapData.of(game, terrain));
             }
             return new Screen(phase, background, figure, miniEvent, map, order, tables, title,
-                    new ArrayList<>(lines), game.getSpeedUpFlag(), game.isAuto(), saved);
+                    new ArrayList<>(lines), game.getSpeedUpFlag(), game.isAuto(), saved,
+                    phase == Screen.Phase.END && game.getUnifier() != null);
         }
 
         private String emptyToNull(String text) {

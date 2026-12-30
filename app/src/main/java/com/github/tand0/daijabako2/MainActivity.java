@@ -53,6 +53,7 @@ public class MainActivity extends AppCompatActivity {
     private MaterialButton peopleButton;
     private MaterialButton tablesButton;
     private MaterialButton autoButton;
+    private CreditsView creditsView;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -96,6 +97,12 @@ public class MainActivity extends AppCompatActivity {
         // 音量ボタンで、いつも音楽の大きさが変わるようにする
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         setUpMap();
+        creditsView = findViewById(R.id.credits);
+        creditsView.setPosition(game.creditsPosition);
+        creditsView.setOnFinish(() -> {
+            game.sounds.play(Sounds.Kind.OK);
+            game.finishCredits();
+        });
         game.getScreen().observe(this, this::show);
     }
 
@@ -111,6 +118,7 @@ public class MainActivity extends AppCompatActivity {
         if (!isChangingConfigurations()) {
             game.pause();
         }
+        game.creditsPosition = creditsView.getPosition();
         super.onStop();
     }
 
@@ -238,6 +246,15 @@ public class MainActivity extends AppCompatActivity {
 
         mapPanel.setVisibility(screen.map == null ? View.GONE : View.VISIBLE);
         mapView.show(screen.map, screen.phase == Screen.Phase.MY_TURN);
+
+        if (screen.credits != (creditsView.getVisibility() == View.VISIBLE)) {
+            creditsView.setPosition(game.creditsPosition);
+            creditsView.setVisibility(screen.credits ? View.VISIBLE : View.GONE);
+            // 流れる間は触らないので、画面が消えないようにする
+            creditsView.setKeepScreenOn(screen.credits);
+            // 隠れているボタンが読み上げられたり、選ばれたりしないようにする
+            findViewById(R.id.content).setVisibility(screen.credits ? View.INVISIBLE : View.VISIBLE);
+        }
 
         boolean playing = screen.phase == Screen.Phase.STORY || screen.phase == Screen.Phase.MY_TURN;
         nextButton.setEnabled(playing);

@@ -320,6 +320,55 @@ public class MainActivityTest {
     }
 
     @Test
+    public void 天下が統一されるとスタッフロールが流れ_押すと最初の画面に戻る() {
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            pressUntil(scenario, Screen.Phase.MY_TURN);
+            State before = state(scenario);
+            // 2つ目の国が、すべての地域を手に入れた状態にする
+            List<EventContry> countries = before.getData().getContryList();
+            countries.forEach(country -> new ArrayList<>(country.getLocationSet()).forEach(country::removeLocation));
+            before.getData().getLocationSet().forEach(countries.get(1)::addLocation);
+            scenario.onActivity(a -> a.findViewById(R.id.turn_end).performClick());
+            pressUntil(scenario, Screen.Phase.END);
+            SystemClock.sleep(1500);
+            float[] position = new float[1];
+            scenario.onActivity(a -> {
+                CreditsView credits = a.findViewById(R.id.credits);
+                assertTrue(credits.isShown());
+                position[0] = credits.getPosition();
+                assertTrue(0 < position[0]);
+                // 途中で押しても終わらない
+                credits.performClick();
+                assertTrue(game(a).getScreen().getValue().credits);
+                credits.setPosition(20);
+            });
+
+            // 画面を作り直しても、続きから流れる
+            scenario.recreate();
+            scenario.onActivity(a -> {
+                CreditsView credits = a.findViewById(R.id.credits);
+                assertTrue(20 <= credits.getPosition());
+                credits.setPosition(credits.getEnd() - 0.5f);
+            });
+            SystemClock.sleep(1500);
+            scenario.onActivity(a -> {
+                CreditsView credits = a.findViewById(R.id.credits);
+                assertTrue(credits.isFinished());
+                assertTrue(credits.isShown());
+                credits.performClick();
+            });
+            waitForPhase(scenario, Screen.Phase.TITLE);
+            assertNotSame(before, state(scenario));
+            assertFalse(saveFile().exists());
+            scenario.onActivity(a -> {
+                assertNull(game(a).getScreen().getValue().saved);
+                assertEquals(View.GONE, a.findViewById(R.id.credits).getVisibility());
+                assertTrue(a.findViewById(R.id.start_new).isShown());
+            });
+        }
+    }
+
+    @Test
     public void 敗戦したら最初から遊べる() {
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
             pressUntil(scenario, Screen.Phase.MY_TURN);

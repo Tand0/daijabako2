@@ -86,7 +86,7 @@ public class TablesSheet extends MapSheet {
     @Override
     boolean update(Screen screen) {
         this.screen = screen;
-        if (screen.tables == null) {
+        if (screen.tables == null || screen.credits) {
             return false;
         }
         refresh();

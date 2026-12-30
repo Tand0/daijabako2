@@ -43,6 +43,10 @@ Swing版の全ソースは、旧リポジトリの履歴(プロジェクトの�
 - 地域の特色は`data.xml`の`location`の`kind`。種類は`EventLocation.KIND`で、並びは`strings.xml`の`kinds`、`kind_marks`と同じ。
 - 画面に出す行動の予想は`State.getForecast`。戦闘などの計算式を変えたら、予想も合わせる。
 
+## スタッフロール
+- 領土を持つ国が1つだけになって終わると(`State.getUnifier`)、`CreditsView`が流れる。文は英語で、`res/values/credits.xml`に書く。ライブラリや曲を変えたら、ここも直す。
+- 最後まで流れてから押すと、保存を消してタイトルに戻る(`GameViewModel.finishCredits`)。
+
 ## 音楽
 - 曲のファイルは公開リポジトリに入れない。`app/src/main/assets/bgm/`(`.gitignore`済み)に置く。曲名と入手先は`README.md`。
 - 鳴らすのは`Bgm`。場面に合う曲は`GameViewModel`の`chooseMusic`が選ぶ。ファイルがなければ鳴らさない。
