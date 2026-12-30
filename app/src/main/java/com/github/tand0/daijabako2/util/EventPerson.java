@@ -201,6 +201,14 @@ public class EventPerson extends Event {
 	}
 	
 	/**
+	 * STRの設定
+	 * @param str STR
+	 */
+	void setStr(int str) {
+		this.str = str;
+	}
+	
+	/**
 	 * 語尾の取得。
 	 * 個人の語尾がないときは所属国の語尾を返す
 	 * @return 語尾
@@ -228,7 +236,7 @@ public class EventPerson extends Event {
 	private int mp;
 	
 	/** STR */
-	private final int str;
+	private int str;
 	
 	/** アイコン(assetsからの相対パス) */
 	private String iconName;

@@ -195,18 +195,49 @@
                 </FrameLayout>
             </LinearLayout>
 
-            <TextView
-                android:id="@+id/notice"
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:layout_margin="16dp"
-                android:background="@color/panel"
-                android:gravity="center"
-                android:padding="16dp"
-                android:textColor="@color/message_narrator"
-                android:textSize="20sp"
-                android:visibility="gone" />
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/notice"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_margin="16dp"
+                    android:background="@color/panel"
+                    android:gravity="center"
+                    android:padding="16dp"
+                    android:textColor="@color/message_narrator"
+                    android:textSize="20sp"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/start_buttons"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/start_new"
+                        style="@style/Widget.Material3.Button.TonalButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="56dp"
+                        android:layout_marginHorizontal="4dp"
+                        android:text="@string/start_new" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/start_continue"
+                        style="@style/Widget.Material3.Button"
+                        android:layout_width="wrap_content"
+                        android:layout_height="56dp"
+                        android:layout_marginHorizontal="4dp"
+                        android:text="@string/start_continue" />
+                </LinearLayout>
+            </LinearLayout>
         </FrameLayout>
 
         <LinearLayout

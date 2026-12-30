@@ -16,6 +16,7 @@ import com.github.tand0.daijabako2.util.GameView;
 import com.github.tand0.daijabako2.util.Message;
 import com.github.tand0.daijabako2.util.State;
 
+import java.io.DataInputStream;
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -30,9 +31,12 @@ import java.util.concurrent.FutureTask;
 public class GameViewModel extends AndroidViewModel {
 
     private static final int MAX_LINES = 50;
+    /** 保存する内容の並びを変えたら増やす */
+    private static final int SAVE_VERSION = 1;
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final MutableLiveData<Screen> screen = new MutableLiveData<>(Screen.LOADING);
+    private final SaveFile saveFile;
     private Session session;
     /** 画面どうしで使い回す画像 */
     final AssetImages images;
@@ -40,6 +44,7 @@ public class GameViewModel extends AndroidViewModel {
     public GameViewModel(@NonNull Application application) {
         super(application);
         images = new AssetImages(application);
+        saveFile = new SaveFile(application);
         restart();
     }
 
@@ -52,12 +57,35 @@ public class GameViewModel extends AndroidViewModel {
         return session == null ? null : session.state;
     }
 
-    /** 最初から始める */
+    /** タイトルから始める */
     void restart() {
+        start(false);
+    }
+
+    /** 保存した続きから始める */
+    void continueGame() {
+        start(true);
+    }
+
+    private void start(boolean fromSave) {
         stop();
         screen.setValue(Screen.LOADING);
-        session = new Session();
+        session = new Session(fromSave);
         session.thread.start();
+    }
+
+    /** 画面が裏に回ったら、進行を止めて保存する */
+    void pause() {
+        if (getState() != null) {
+            getState().setPaused(true, session::save);
+        }
+    }
+
+    /** 画面が戻ったら、進行を再開する */
+    void resume() {
+        if (getState() != null) {
+            getState().setPaused(false, () -> { });
+        }
     }
 
     /** ボタンの操作をゲームに伝える */
@@ -96,6 +124,15 @@ public class GameViewModel extends AndroidViewModel {
         private final MapTerrain mapTerrain = new MapTerrain();
         private Bitmap terrain;
         private boolean mapVisible;
+        private final boolean fromSave;
+        /** 続きの説明(続きがないときはnull) */
+        private String saved;
+        /** 最後に自動で保存したターン。自分の番が来た後なら符号を負にする */
+        private int savedTurn;
+
+        Session(boolean fromSave) {
+            this.fromSave = fromSave;
+        }
 
         private void play() {
             try {
@@ -105,7 +142,102 @@ public class GameViewModel extends AndroidViewModel {
                 onUi(() -> screen.setValue(Screen.ERROR));
                 return;
             }
+            if (fromSave) {
+                try {
+                    restore();
+                } catch (IOException e) {
+                    Log.w("GameViewModel", "途中経過を読み込めません", e);
+                    saveFile.delete();
+                    onUi(GameViewModel.this::restart);
+                    return;
+                }
+            } else {
+                saved = findSaved();
+            }
             game.run();
+            // アプリが終わるとき。裏に回ったときの保存が間に合わなかった場合に備える
+            save();
+        }
+
+        /** 保存された続きの説明を作る。このアプリで読めない保存ならnull */
+        private String findSaved() {
+            if (!saveFile.exists()) {
+                return null;
+            }
+            try (DataInputStream in = saveFile.load()) {
+                return readHeader(in);
+            } catch (IOException e) {
+                Log.w("GameViewModel", "使えない途中経過です", e);
+                return null;
+            }
+        }
+
+        private String readHeader(DataInputStream in) throws IOException {
+            if (in.readInt() != SAVE_VERSION || in.readInt() != game.getDataId()) {
+                throw new IOException("ゲームデータが変わっています");
+            }
+            return in.readUTF();
+        }
+
+        /** 途中経過を保存する。保存できない場面では何もしない */
+        void save() {
+            if (!game.canSave()) {
+                return;
+            }
+            try {
+                saveFile.save(out -> {
+                    out.writeInt(SAVE_VERSION);
+                    out.writeInt(game.getDataId());
+                    out.writeUTF(getApplication().getString(R.string.saved_turn, game.getTurn()));
+                    game.save(out);
+                    mapTerrain.save(out);
+                    out.writeBoolean(mapVisible);
+                    out.writeUTF(title);
+                    out.writeUTF(miniEvent == null ? "" : miniEvent);
+                    out.writeUTF(bigEvent == null ? "" : bigEvent);
+                    out.writeInt(lines.size());
+                    for (Screen.Line line : lines) {
+                        out.writeUTF(line.type.name());
+                        out.writeUTF(line.text);
+                    }
+                });
+            } catch (IOException e) {
+                // 保存できなくても、遊び続けることはできる
+                Log.e("GameViewModel", "途中経過を保存できません", e);
+            }
+        }
+
+        private void restore() throws IOException {
+            try (DataInputStream in = saveFile.load()) {
+                readHeader(in);
+                game.restore(in);
+                mapTerrain.restore(in);
+                createTerrain();
+                mapVisible = in.readBoolean();
+                title = in.readUTF();
+                miniEvent = emptyToNull(in.readUTF());
+                bigEvent = emptyToNull(in.readUTF());
+                int size = in.readInt();
+                for (int i = 0; i < size; i++) {
+                    lines.addLast(new Screen.Line(Message.TYPE.valueOf(in.readUTF()), in.readUTF()));
+                }
+            } catch (IllegalArgumentException e) {
+                throw new IOException(e);
+            }
+        }
+
+        /** ターンが変わったときと、自分の番が来たときに保存する。決着がついたら消す */
+        private void saveIfNeeded() {
+            if (game.getNow() == State.NOW.END) {
+                saveFile.delete();
+                return;
+            }
+            boolean myTurn = game.getNow() == State.NOW.SELECT_CONT_WAIT;
+            int turn = myTurn ? -game.getTurn() : game.getTurn();
+            if (turn != savedTurn && (myTurn || Math.abs(savedTurn) != turn) && game.canSave()) {
+                savedTurn = turn;
+                save();
+            }
         }
 
         @Override
@@ -128,6 +260,7 @@ public class GameViewModel extends AndroidViewModel {
 
         @Override
         public void showBase(boolean bigEvent, boolean showTable, boolean showSelect) {
+            saveIfNeeded();
             Screen next = createScreen();
             onUi(() -> screen.setValue(next));
         }
@@ -140,6 +273,10 @@ public class GameViewModel extends AndroidViewModel {
         @Override
         public void changeMap() {
             mapTerrain.change();
+            createTerrain();
+        }
+
+        private void createTerrain() {
             terrain = Bitmap.createBitmap(mapTerrain.getPixels(),
                     MapTerrain.WIDTH, MapTerrain.HEIGHT, Bitmap.Config.ARGB_8888);
         }
@@ -187,7 +324,7 @@ public class GameViewModel extends AndroidViewModel {
                 tables = TableData.of(game, map != null ? map : MapData.of(game, terrain));
             }
             return new Screen(phase, background, figure, miniEvent, map, order, tables, title,
-                    new ArrayList<>(lines), game.getSpeedUpFlag(), game.isAuto());
+                    new ArrayList<>(lines), game.getSpeedUpFlag(), game.isAuto(), saved);
         }
 
         private String emptyToNull(String text) {

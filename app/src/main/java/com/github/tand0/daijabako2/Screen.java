@@ -36,9 +36,9 @@ final class Screen {
     }
 
     static final Screen LOADING =
-            new Screen(Phase.LOADING, null, null, null, null, null, null, "", Collections.emptyList(), 0, false);
+            new Screen(Phase.LOADING, null, null, null, null, null, null, "", Collections.emptyList(), 0, false, null);
     static final Screen ERROR =
-            new Screen(Phase.ERROR, null, null, null, null, null, null, "", Collections.emptyList(), 0, false);
+            new Screen(Phase.ERROR, null, null, null, null, null, null, "", Collections.emptyList(), 0, false, null);
 
     final Phase phase;
     /** 背景の画像(ないときはnull) */
@@ -59,10 +59,12 @@ final class Screen {
     final int speed;
     /** 自動でターンを進めているか */
     final boolean auto;
+    /** タイトルで選べる、続きの説明(続きがないときはnull) */
+    final String saved;
 
     Screen(Phase phase, String background, String figure, String miniEvent,
            MapData map, OrderData order, TableData tables, String title,
-           List<Line> lines, int speed, boolean auto) {
+           List<Line> lines, int speed, boolean auto, String saved) {
         this.phase = phase;
         this.background = background;
         this.figure = figure;
@@ -74,5 +76,6 @@ final class Screen {
         this.lines = lines;
         this.speed = speed;
         this.auto = auto;
+        this.saved = saved;
     }
 }

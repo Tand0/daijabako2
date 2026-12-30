@@ -1,5 +1,10 @@
 package com.github.tand0.daijabako2.util;
 
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.util.Collection;
+import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
@@ -144,7 +149,10 @@ public class State {
 	public void run() {
 		//
 		// 共通状態設定
-		now = NOW.START_PRE;
+		if (!restored) {
+			now = NOW.START_PRE;
+			turn = 0;
+		}
 		turnEndFlag = false;
 		skipTurnFlag = false;
 		speedUpFlag = 0;
@@ -154,14 +162,16 @@ public class State {
 		// 強制描画
 	    view.showBase(this.bigEvent,false,false);
 		//
-		//
-		turn = 0;
-		//
+		// 続きから始めたときは、先に進めずに操作を待つ
+		boolean waitFirst = restored;
 		//
 		while (true) {
 			long speed = 100;
 			//
-			if (!messageList.isEmpty()) {
+			if (waitFirst) {
+				waitFirst = false;
+				speed = Integer.MAX_VALUE;
+			} else if (!messageList.isEmpty()) {
 				// イベント発生
 				speed = 3000;
 				startEvent();
@@ -197,12 +207,17 @@ public class State {
 			try {
 				//
 				// 待ちを入れる処理
-				Runnable data = bQueue.poll(speed,TimeUnit.MILLISECONDS);
-				if (data != null) {
-					data.run();
-					boolean showTableEtc = this.getNow() == NOW.SELECT_CONT_WAIT;
-					view.showBase(this.bigEvent,showTableEtc,showTableEtc);
-				}
+				do {
+					stay = false;
+					Runnable data = paused ? bQueue.take() : bQueue.poll(speed,TimeUnit.MILLISECONDS);
+					if (data != null) {
+						data.run();
+						if (!stay) {
+							boolean showTableEtc = this.getNow() == NOW.SELECT_CONT_WAIT;
+							view.showBase(this.bigEvent,showTableEtc,showTableEtc);
+						}
+					}
+				} while (paused || stay);
 			} catch (InterruptedException e) {
 				return; // 画面側から終了を指示された
 			}
@@ -455,6 +470,231 @@ public class State {
 		} catch (InterruptedException e) {
 			e.printStackTrace();
 		}
+	}
+	
+	/**
+	 * 進行を止める、または再開する。メッセージは進まない
+	 * @param paused 止めるときtrue
+	 * @param after 切り替えたあとにState Threadで行う処理
+	 */
+	public void setPaused(boolean paused,Runnable after) {
+		try {
+			bQueue.put(()->{
+				this.paused = paused;
+				this.stay = true;
+				after.run();
+			});
+		} catch (InterruptedException e) {
+			e.printStackTrace();
+		}
+	}
+	
+	/**
+	 * 途中経過を保存できる場面か？ State Threadから呼ぶこと。
+	 * @return マップができてから決着がつくまでの間はtrue
+	 */
+	public boolean canSave() {
+		return (0 < turn) && (now != NOW.END);
+	}
+	
+	/**
+	 * ターン番号の取得
+	 * @return ターン番号
+	 */
+	public int getTurn() {
+		return turn;
+	}
+	
+	/**
+	 * ゲームデータの構成を表す値。
+	 * data.xmlの国や人などが変わると別の値になり、古い保存は読めなくなる。
+	 * @return 構成を表す値
+	 */
+	public int getDataId() {
+		List<String> names = new ArrayList<String>();
+		for (EventContry contry : d.getContryList()) {
+			names.add("contry:" + contry.getTitle());
+			contry.getPersonList().forEach(person->names.add("person:" + person.getTitle()));
+		}
+		d.getLocationSet().forEach(location->names.add("location:" + location.getTitle()));
+		d.getSinarioList().forEach(sinario->names.add("sinario:" + sinario.getTitle()));
+		for (SelectionData data : SelectionData.DATA) {
+			names.add("selection:" + data.signature.name);
+		}
+		return names.hashCode();
+	}
+	
+	/**
+	 * 途中経過の書き出し。State Threadから呼ぶこと。
+	 * 自動と早送りは保存しない。
+	 * @param out 書き出し先
+	 * @throws IOException 書き出せない場合
+	 */
+	public void save(DataOutputStream out) throws IOException {
+		List<EventLocation> locations = new ArrayList<EventLocation>(d.getLocationSet());
+		List<EventPerson> persons = getAllPersonList();
+		//
+		for (EventLocation location : locations) {
+			out.writeInt(location.getX());
+			out.writeInt(location.getY());
+			out.writeInt(location.getTecnic());
+			writeIndexes(out,locations,location.getLocationSet());
+		}
+		for (EventContry contry : d.getContryList()) {
+			out.writeBoolean(contry.isPc());
+			out.writeInt(contry.getMoney());
+			writeInts(out,contry.getLike());
+			writeInts(out,contry.selectRate);
+			writeIndexes(out,locations,contry.getLocationSet());
+		}
+		for (EventPerson person : persons) {
+			out.writeInt(person.getHp());
+			out.writeInt(person.getMp());
+			out.writeInt(person.getStr());
+			writeText(out,person.getIconName());
+			out.writeInt(Arrays.asList(SelectionData.DATA).indexOf(person.getSelection()));
+			out.writeInt(locations.indexOf(person.getLocation()));
+			out.writeInt(locations.indexOf(person.getToLocation()));
+		}
+		for (EventSinario sinario : d.getSinarioList()) {
+			out.writeInt(sinario.getCount());
+		}
+		//
+		out.writeUTF(now.name());
+		out.writeInt(turn);
+		out.writeBoolean(bigEvent);
+		out.writeInt(d.getContryList().indexOf(myContry));
+		out.writeInt(persons.indexOf(myPerson));
+		writeIndexes(out,locations,targetLocationList);
+		writeIndexes(out,persons,personMoveList);
+		writeIndexes(out,d.getContryList(),contryMoveList);
+		out.writeInt(messageList.size());
+		for (Message message : messageList) {
+			out.writeUTF(message.getType().name());
+			writeText(out,message.getMessage());
+			writeText(out,message.getMiniEventFileName());
+			writeText(out,message.getBigEventFileName());
+		}
+	}
+	
+	/**
+	 * 途中経過の読み込み。run()より前に呼ぶこと。
+	 * 失敗したときは中途半端な状態になっているので、このオブジェクトは使わないこと。
+	 * @param in 読み込み元
+	 * @throws IOException 読み込めない場合
+	 */
+	public void restore(DataInputStream in) throws IOException {
+		try {
+			restoreAll(in);
+		} catch (RuntimeException e) {
+			throw new IOException("途中経過の内容が正しくありません",e);
+		}
+	}
+	
+	private void restoreAll(DataInputStream in) throws IOException {
+		List<EventLocation> locations = new ArrayList<EventLocation>(d.getLocationSet());
+		List<EventPerson> persons = getAllPersonList();
+		//
+		for (EventLocation location : locations) {
+			location.setX(in.readInt());
+			location.setY(in.readInt());
+			location.setTecnic(in.readInt());
+			readIndexes(in,locations,location.getLocationSet());
+		}
+		for (EventContry contry : d.getContryList()) {
+			contry.setPc(in.readBoolean());
+			contry.setMoney(in.readInt());
+			contry.setLike(readInts(in));
+			int[] rate = readInts(in);
+			System.arraycopy(rate,0,contry.selectRate,0,contry.selectRate.length);
+			readIndexes(in,locations,contry.getLocationSet());
+		}
+		for (EventPerson person : persons) {
+			person.setHp(in.readInt());
+			person.setMp(in.readInt());
+			person.setStr(in.readInt());
+			person.setIconName(readText(in));
+			person.setSelection(readItem(in,Arrays.asList(SelectionData.DATA)));
+			person.setLocation(readItem(in,locations));
+			person.setToLocation(readItem(in,locations));
+		}
+		for (EventSinario sinario : d.getSinarioList()) {
+			sinario.setCount(in.readInt());
+		}
+		//
+		now = NOW.valueOf(in.readUTF());
+		turn = in.readInt();
+		bigEvent = in.readBoolean();
+		myContry = readItem(in,d.getContryList());
+		myPerson = readItem(in,persons);
+		readIndexes(in,locations,targetLocationList);
+		readIndexes(in,persons,personMoveList);
+		readIndexes(in,d.getContryList(),contryMoveList);
+		messageList.clear();
+		int size = in.readInt();
+		for (int i = 0 ; i < size ; i++) {
+			messageList.add(new Message(
+					Message.TYPE.valueOf(in.readUTF()),readText(in),readText(in),readText(in)));
+		}
+		restored = true;
+	}
+	
+	/** すべての人。並びはいつも同じ */
+	private List<EventPerson> getAllPersonList() {
+		return d.getContryList().stream()
+				.flatMap(contry->contry.getPersonList().stream())
+				.collect(Collectors.toList());
+	}
+	
+	private static void writeInts(DataOutputStream out,int[] values) throws IOException {
+		out.writeInt(values.length);
+		for (int value : values) {
+			out.writeInt(value);
+		}
+	}
+	
+	private static int[] readInts(DataInputStream in) throws IOException {
+		int[] values = new int[in.readInt()];
+		for (int i = 0 ; i < values.length ; i++) {
+			values[i] = in.readInt();
+		}
+		return values;
+	}
+	
+	/** nullも書ける文字列 */
+	private static void writeText(DataOutputStream out,String text) throws IOException {
+		out.writeBoolean(text != null);
+		if (text != null) {
+			out.writeUTF(text);
+		}
+	}
+	
+	private static String readText(DataInputStream in) throws IOException {
+		return in.readBoolean() ? in.readUTF() : null;
+	}
+	
+	/** targetsを、allの中の番号で書く */
+	private static <T> void writeIndexes(
+			DataOutputStream out,List<T> all,Collection<T> targets) throws IOException {
+		out.writeInt(targets.size());
+		for (T target : targets) {
+			out.writeInt(all.indexOf(target));
+		}
+	}
+	
+	private static <T> void readIndexes(
+			DataInputStream in,List<T> all,Collection<T> targets) throws IOException {
+		targets.clear();
+		int size = in.readInt();
+		for (int i = 0 ; i < size ; i++) {
+			targets.add(readItem(in,all));
+		}
+	}
+	
+	/** 番号から元のものを探す。番号が-1ならnull */
+	private static <T> T readItem(DataInputStream in,List<T> all) throws IOException {
+		int index = in.readInt();
+		return index == -1 ? null : all.get(index);
 	}
 	
 	/**
@@ -1287,5 +1527,14 @@ public class State {
 	
 	/** ビッグイベント開始フラグ */
 	private boolean bigEvent;
+	
+	/** 途中経過から始めたか */
+	private boolean restored;
+	
+	/** 画面が裏に回っていて、進行を止めているか */
+	private boolean paused;
+	
+	/** いまの操作では、メッセージを進めずに待ち続けるか */
+	private boolean stay;
 	
 }

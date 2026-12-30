@@ -98,4 +98,10 @@
         <item>自国の人数の多い順</item>
         <item>他国の人数の多い順</item>
     </string-array>
+    <string name="saved_turn">ターン%1$d</string>
+    <string name="choose_start">%1$sの続きがあるじゃば。\nどちらで始めるじゃば?</string>
+    <string name="start_continue">続きから</string>
+    <string name="start_new">最初から</string>
+    <string name="new_game_message">最初から始めますか?\n新しいゲームの1ターン目が始まると、前の続きは消えます。</string>
+    <string name="new_game_cancel">やめる</string>
 </resources>

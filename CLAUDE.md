@@ -19,7 +19,7 @@ Swing版の全ソースは、旧リポジトリの履歴(プロジェクトの�
 2. (済)`XMLData`は`InputStream`を受け取る。アプリでは`GameData.load(context)`で`assets/xml/data.xml`を読み、`new State(view, data)`に渡す。データはゲーム中に書き換わるので、新しいゲームごとに読み直す。
 3. (済)最小限の画面でシナリオを進められる。`GameViewModel`がゲームを別スレッドで動かし(`GameView`の実装もここ)、画面の内容を`Screen`として`MainActivity`に渡す。
 4. (済)マップ、行動選択、人物情報、各種の表、自動でターンを進めるボタンを移植した。マップは`MapView`で、`MapData`(ゲームの状態の写し)を描く。画面からゲームの状態を直接読み書きせず、写しと`State`の`action`などを使う。自分のターンだけ開ける画面は`TurnSheet`を継承する。行動選択は`OrderSheet`(写しは`OrderData`)、人物情報は`PeopleSheet`(一覧)と`PersonSheet`(1人、写しは`PersonData`)、各種の表は`TablesSheet`(写しは`TableData`)。
-5. バックグラウンド移行、途中経過の保存に対応する(画面回転でゲームが続くのは対応済み)。
+5. (済)裏に回ると`State.setPaused`で進行を止め、途中経過を保存する。中身は`State.save`/`restore`、ファイルは`SaveFile`(端末内だけ。バックアップ対象外)。`State`などに状態を足したら、保存と読み込みにも足して`GameViewModel.SAVE_VERSION`を増やす。`data.xml`の国、人、地域、シナリオの名前や並びが変わると、古い保存は使われない。
 
 `State.run()`は無限ループなので、UIスレッドとは別のスレッドで動かす。
 

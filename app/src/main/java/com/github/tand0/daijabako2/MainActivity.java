@@ -25,6 +25,7 @@ import com.github.tand0.daijabako2.util.EventLocation;
 import com.github.tand0.daijabako2.util.State;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.Chip;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.List;
 import java.util.Objects;
@@ -87,8 +88,25 @@ public class MainActivity extends AppCompatActivity {
         autoButton = findViewById(R.id.auto);
         peopleButton = findViewById(R.id.people);
         peopleButton.setOnClickListener(v -> new PeopleSheet().open(getSupportFragmentManager()));
+        findViewById(R.id.start_continue).setOnClickListener(v -> game.continueGame());
+        findViewById(R.id.start_new).setOnClickListener(v -> confirmNewGame());
         setUpMap();
         game.getScreen().observe(this, this::show);
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        game.resume();
+    }
+
+    @Override
+    protected void onStop() {
+        // 画面の回転では止めない
+        if (!isChangingConfigurations()) {
+            game.pause();
+        }
+        super.onStop();
     }
 
     /** 横向きでは、絵を左、メッセージを右に並べる */
@@ -118,6 +136,15 @@ public class MainActivity extends AppCompatActivity {
 
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private void confirmNewGame() {
+        new MaterialAlertDialogBuilder(this)
+                .setMessage(R.string.new_game_message)
+                .setPositiveButton(R.string.start_new,
+                        (dialog, which) -> game.action(State.ACTION_TYPE.IGNRE))
+                .setNegativeButton(R.string.new_game_cancel, null)
+                .show();
     }
 
     private void setUpMap() {
@@ -173,7 +200,8 @@ public class MainActivity extends AppCompatActivity {
         mapView.show(screen.map, screen.phase == Screen.Phase.MY_TURN);
 
         boolean playing = screen.phase == Screen.Phase.STORY || screen.phase == Screen.Phase.MY_TURN;
-        nextButton.setEnabled(playing || screen.phase == Screen.Phase.TITLE);
+        nextButton.setEnabled(playing
+                || (screen.phase == Screen.Phase.TITLE && screen.saved == null));
         speedButton.setEnabled(playing);
         speedButton.setText(SPEED_LABELS[Math.min(screen.speed, SPEED_LABELS.length - 1)]);
 
@@ -198,7 +226,8 @@ public class MainActivity extends AppCompatActivity {
         }
 
         if (screen.phase == Screen.Phase.TITLE) {
-            noticeView.setText(R.string.press_next);
+            noticeView.setText(screen.saved == null
+                    ? getString(R.string.press_next) : getString(R.string.choose_start, screen.saved));
         } else if (screen.phase == Screen.Phase.ERROR) {
             noticeView.setText(R.string.load_error);
         } else {
@@ -206,6 +235,8 @@ public class MainActivity extends AppCompatActivity {
         }
         noticeView.setVisibility(noticeView.length() == 0 ? View.GONE : View.VISIBLE);
 
+        findViewById(R.id.start_buttons).setVisibility(
+                screen.phase == Screen.Phase.TITLE && screen.saved != null ? View.VISIBLE : View.GONE);
         titleView.setText(screen.title);
         CharSequence text = toText(screen.lines);
         if (!text.toString().contentEquals(messageView.getText())) {

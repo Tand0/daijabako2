@@ -1,5 +1,7 @@
 package com.github.tand0.daijabako2;
 
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotSame;
@@ -8,6 +10,7 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.fail;
 
+import android.app.ActivityManager;
 import android.graphics.Rect;
 import android.graphics.drawable.BitmapDrawable;
 import android.os.SystemClock;
@@ -17,6 +20,8 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import androidx.test.core.app.ApplicationProvider;
+import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
@@ -31,15 +36,22 @@ import com.github.tand0.daijabako2.util.State;
 
 import com.google.android.material.tabs.TabLayout;
 
+import org.junit.Before;
+import org.junit.After;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.nio.file.Files;
+import java.io.IOException;
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -49,6 +61,151 @@ import java.util.stream.Collectors;
 public class MainActivityTest {
 
     private static final long TIMEOUT_MS = 40_000;
+
+    /** テストの前に、遊んでいる途中の保存をよけておく */
+    @Before
+    public void keepSave() {
+        // 前のテストが途中で落ちて戻せていないときは、よけてある方を残す
+        if (saveFile().exists() && !keptFile().exists()) {
+            assertTrue(saveFile().renameTo(keptFile()));
+        }
+        assertTrue(!saveFile().exists() || saveFile().delete());
+    }
+
+    @After
+    public void restoreSave() {
+        waitForGameThreads();
+        assertTrue(!saveFile().exists() || saveFile().delete());
+        if (keptFile().exists()) {
+            assertTrue(keptFile().renameTo(saveFile()));
+        }
+    }
+
+    private static File saveFile() {
+        return new File(ApplicationProvider.getApplicationContext().getNoBackupFilesDir(), SaveFile.NAME);
+    }
+
+    private static File keptFile() {
+        return new File(saveFile().getPath() + ".kept");
+    }
+
+    /** 終わったゲームが保存を書き終えるまで待つ */
+    private static void waitForGameThreads() {
+        for (int i = 0; i < 100; i++) {
+            if (Thread.getAllStackTraces().keySet().stream().noneMatch(t -> t.getName().equals("State"))) {
+                return;
+            }
+            SystemClock.sleep(50);
+        }
+        fail("ゲームのスレッドが終わらない");
+    }
+
+    @Test
+    public void アプリを終了しても続きから遊べる() {
+        OrderData[] order = new OrderData[1];
+        List<String> places = new ArrayList<>();
+        List<String> lines = new ArrayList<>();
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            pressUntil(scenario, Screen.Phase.MY_TURN);
+            int[] rates = {0, 0, 7, 0, 0, 0, 0, 0, 0, 2};
+            scenario.onActivity(a -> state(a).action(rates));
+            waitForOrder(scenario, now -> Arrays.equals(now.getRates(), rates));
+            scenario.onActivity(a -> {
+                Screen screen = game(a).getScreen().getValue();
+                order[0] = screen.order;
+                screen.map.places.forEach(p -> places.add(p.title + p.x + "," + p.y + p.technic + p.country));
+                screen.lines.forEach(line -> lines.add(line.text));
+            });
+        }
+        waitForGameThreads();
+
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            waitForPhase(scenario, Screen.Phase.TITLE);
+            scenario.onActivity(a -> {
+                assertEquals("ターン1", game(a).getScreen().getValue().saved);
+                assertEquals(View.VISIBLE, a.findViewById(R.id.start_buttons).getVisibility());
+                a.findViewById(R.id.start_continue).performClick();
+            });
+            waitForPhase(scenario, Screen.Phase.MY_TURN);
+            scenario.onActivity(a -> {
+                Screen screen = game(a).getScreen().getValue();
+                assertArrayEquals(order[0].getRates(), screen.order.getRates());
+                assertEquals(order[0].money, screen.order.money);
+                assertEquals(order[0].people.get(0).selection, screen.order.people.get(0).selection);
+                assertEquals(order[0].people.get(0).icon, screen.order.people.get(0).icon);
+                assertEquals(places, screen.map.places.stream()
+                        .map(p -> p.title + p.x + "," + p.y + p.technic + p.country).collect(Collectors.toList()));
+                assertEquals(lines, screen.lines.stream().map(line -> line.text).collect(Collectors.toList()));
+                a.findViewById(R.id.turn_end).performClick();
+            });
+            pressUntilMessage(scenario, "ナレーヌ「すべての国の行動方針が決定されました」");
+        }
+    }
+
+    @Test
+    public void 裏に回すと自動でも止まり_戻ると続く() {
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            pressUntil(scenario, Screen.Phase.MY_TURN);
+            scenario.onActivity(a -> {
+                a.findViewById(R.id.auto).performClick();
+                game(a).action(State.ACTION_TYPE.SPEED_UP);
+                game(a).action(State.ACTION_TYPE.SPEED_UP);
+            });
+            GameViewModel[] game = new GameViewModel[1];
+            scenario.onActivity(a -> game[0] = game(a));
+            // moveToStateは、ウィンドウ表示の端末では裏に回らないので使わない
+            MainActivity[] activity = new MainActivity[1];
+            scenario.onActivity(a -> {
+                activity[0] = a;
+                a.moveTaskToBack(true);
+            });
+            waitForStarted(activity[0], false);
+            SystemClock.sleep(500);
+            Screen stopped = game[0].getScreen().getValue();
+            assertTrue(saveFile().exists());
+            SystemClock.sleep(1000);
+            assertSame(stopped, game[0].getScreen().getValue());
+
+            ActivityManager manager = activity[0].getSystemService(ActivityManager.class);
+            manager.getAppTasks().stream()
+                    .filter(task -> task.getTaskInfo().id == activity[0].getTaskId())
+                    .forEach(ActivityManager.AppTask::moveToFront);
+            waitForStarted(activity[0], true);
+            SystemClock.sleep(1500);
+            assertNotSame(stopped, game[0].getScreen().getValue());
+        }
+    }
+
+    @Test
+    public void 壊れた保存では最初からになる() throws IOException {
+        Files.write(saveFile().toPath(), new byte[]{1, 2, 3});
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            waitForPhase(scenario, Screen.Phase.TITLE);
+            scenario.onActivity(a -> {
+                assertNull(game(a).getScreen().getValue().saved);
+                assertTrue(a.findViewById(R.id.next).isEnabled());
+            });
+        }
+    }
+
+    private static void waitForStarted(MainActivity activity, boolean started) {
+        for (int i = 0; i < 100; i++) {
+            if (activity.getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED) == started) {
+                return;
+            }
+            SystemClock.sleep(50);
+        }
+        fail(started ? "画面が戻らない" : "裏に回らない");
+    }
+
+    private static void waitForPhase(ActivityScenario<MainActivity> scenario, Screen.Phase goal) {
+        AtomicReference<Screen.Phase> phase = new AtomicReference<>();
+        for (int i = 0; i < 200 && phase.get() != goal; i++) {
+            SystemClock.sleep(50);
+            scenario.onActivity(a -> phase.set(game(a).getScreen().getValue().phase));
+        }
+        assertEquals(goal, phase.get());
+    }
 
     @Test
     public void ターンを終了でき_画面を作り直しても続く() {
@@ -416,6 +573,22 @@ public class MainActivityTest {
         assertTrue("マップが期待した状態にならない", done.get());
     }
 
+    /** 押したボタンがすべて処理されるまで待つ。溜まった「＞」で、先まで進んでしまうのを防ぐ */
+    private static void waitForActions(ActivityScenario<MainActivity> scenario) {
+        State state = state(scenario);
+        if (state == null) {
+            SystemClock.sleep(20); // 読み込み中
+            return;
+        }
+        CountDownLatch latch = new CountDownLatch(1);
+        state.setPaused(false, latch::countDown);
+        try {
+            assertTrue("操作が処理されない", latch.await(20, TimeUnit.SECONDS));
+        } catch (InterruptedException e) {
+            throw new AssertionError(e);
+        }
+    }
+
     /** 最後のメッセージが指定の文になるまで「＞」を押す */
     private static void pressUntilMessage(ActivityScenario<MainActivity> scenario, String goal) {
         for (int i = 0; i < 100; i++) {
@@ -423,7 +596,7 @@ public class MainActivityTest {
                 return;
             }
             scenario.onActivity(a -> a.findViewById(R.id.next).performClick());
-            SystemClock.sleep(200);
+            waitForActions(scenario);
         }
         fail(goal + "が表示されない");
     }
@@ -454,7 +627,7 @@ public class MainActivityTest {
             if (phase.get() == goal) {
                 return;
             }
-            SystemClock.sleep(20);
+            waitForActions(scenario);
         }
         fail(goal + "にならない。現在は" + phase.get());
     }

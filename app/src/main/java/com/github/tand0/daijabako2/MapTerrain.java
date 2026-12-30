@@ -2,6 +2,9 @@ package com.github.tand0.daijabako2;
 
 import com.github.tand0.daijabako2.util.GameConst;
 
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
 import java.util.Random;
 
 /** マップの地形を乱数で作る。changeを呼ぶたびに、同じ色がまとまって陸や海らしくなる */
@@ -31,6 +34,19 @@ final class MapTerrain {
     /** 今の地形の色。次にchangeを呼ぶと中身が変わる */
     int[] getPixels() {
         return pixels;
+    }
+
+    void save(DataOutputStream out) throws IOException {
+        for (int pixel : pixels) {
+            out.writeInt(pixel);
+        }
+    }
+
+    void restore(DataInputStream in) throws IOException {
+        for (int i = 0; i < pixels.length; i++) {
+            pixels[i] = in.readInt();
+        }
+        created = true;
     }
 
     private void create() {
