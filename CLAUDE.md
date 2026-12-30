@@ -1,0 +1,30 @@
+# DaiJabako2(だいじゃばこ2)
+
+- 常に日本語で応答する。
+- Swing製の戦略シミュレーションゲームをAndroidに移植中。最終目標はGoogle Play Consoleへの投稿。
+- ライセンスはGPLv3。ブランチは分けず`master`で作業する。
+- Android側はJava、minSdk 26 / targetSdk 37、パッケージ名`com.github.tand0.daijabako2`。
+- ソースはUTF-8。ロジック(`com.github.tand0.daijabako2.util`)と`data.xml`の改行はCRLF。
+
+## 移植元
+Swing版の全ソースは、旧リポジトリの履歴(プロジェクトの外の`../DaiJavaCo2-old.git`)のコミット`dd9ff13`にある。旧画像を含むので、この履歴は新リポジトリに取り込まない。
+例: `git --git-dir=../DaiJavaCo2-old.git show dd9ff13:src/main/java/jp/ne/ruru/park/ando/diejavaco2/State.java`
+
+## 済み
+- UTF-8化、Androidプロジェクトへの移行、`State`以外のロジックと`data.xml`の配置
+- 「お隣の国」を「ウマーズ公国」に変更
+
+## 残作業(この順)
+1. (済)`State.java`を移植する。画面側の窓口は`GameView`、マップサイズとミニイベント画像名の定数は`GameConst`。
+2. `XMLData`のファイルパス直書きを`InputStream`を受け取る形に変え、`assets/xml/data.xml`を読む。
+3. 最小限の画面(「＞」ボタン、メッセージ、背景)でシナリオを進められるようにする。
+4. マップ → 行動選択 → 人物情報 → 各種の表、の順に画面を移植する。
+5. 画面回転、バックグラウンド移行、途中経過の保存に対応する。
+
+`State.run()`は無限ループなので、UIスレッドとは別のスレッドで動かす。
+
+## 画像
+- 旧画像は使わない。特に旧「なるみや」(現「ナレーヌ」)の画像(`nal.png`、`nal.jpg`)はGPL対象外なので入れない。
+- (済)NovelAIで全画像とアプリアイコンを作り直し、`app/src/main/assets/img/`に置いた。プロンプトは`docs/novelai-prompts.md`。
+- `data.xml`の`img`属性と`GameConst`の画像名は`assets`からの相対パス。
+- `img`のない人物の顔は`img/common/`からランダムに選ぶ(画面の移植時に実装する)。

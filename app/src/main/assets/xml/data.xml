@@ -1,0 +1,460 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<root>
+	<sinario title="初期メッセージ" priority="0">
+		<if name="NOW" value="MAP_CREATE" />
+		<if name="1ST" />
+		<message>
+			ナレーヌ「どうもこんばんわ。初めまして」
+			ナレーヌ「私はこの薔薇騎士団所属、ゲームのナレーション役をつとめる『ナレーヌ』です」
+			ナレーヌ「ナレーションだから『ナレーヌ』。分かりやすいでしょう？」
+			ナレーヌ「それでは、まずは世界とか作っちゃいますのでしばらくお待ちくださいませ」
+			どぼどぼどー
+			………
+		</message>
+	</sinario>
+	<sinario title="MAP表示後" priority="0">
+		<if name="NOW" value="MAP_POST" />
+		<if name="1ST" />
+		<message>
+			………
+			ナレーヌ「マップ作成が終わりました」
+			ナレーヌ「これで次はいよいよ選択画面だよ」
+		</message>
+	</sinario>
+	<sinario title="自ターンの開始" priority="0">
+		<if name="NOW" value="SELECT_CONT_WAIT_PRE" />
+		<if name="1ST" />
+		<if name="CONT_PRI" />
+		<message>
+			ナレーヌ「私たちのターンの開始が始まりましたね」
+			ナレーヌ「このゲームではターンの開始にどの処理を実行するかを割合で決めます」
+			ナレーヌ「その国の人たちはその指針に従ってランダムで動くわけです」
+			ナレーヌ「では実際にやってみましょうか」
+			ナレーヌ「終了ボタンを押すと自ターンが終了しますので、注意してくださいね」
+			ナレーヌ「ここでは ＞ ボタンでは先に進みませんよ」
+		</message>
+	</sinario>
+	<sinario title="自ターンの開始その２" priority="0">
+		<if name="NOW" value="SELECT_CONT_WAIT_PRE" />
+		<if name="TURN" value="2" />
+		<if name="1ST" />
+		<if name="CONT_PRI" />
+		<message>
+			ナレーヌ「どうですか？   分かります？」
+			ナレーヌ「マップは自国フェーズのときは都市をクリックすると地域名とかだせますよ」
+			ナレーヌ「地域を選択後にマップ下のチェックボックスを押してみてください」
+			ナレーヌ「さらに地域は１地域だけならクリック後にドラッグで移動できますので」
+			ナレーヌ「位置が重なっているときは都市を遷都しちゃってください」
+			ナレーヌ「あ、そうそう。」
+			ナレーヌ「人物情報はデータテーブルの「味方」をクリックするとでてきます」
+			ナレーヌ「分かりにくくてごめんなさい」
+			ナレーヌ「個別に行動を決めたいときはこちらから人物情報を出して」
+			ナレーヌ「人情報ウィンドウから変更を行うこともできます」
+		</message>
+	</sinario>
+	<sinario title="自ターンの開始その３" priority="0">
+		<if name="NOW" value="SELECT_CONT_WAIT_PRE" />
+		<if name="TURN" value="3" />
+		<if name="1ST" />
+		<if name="CONT_PRI" />
+		<message>
+			ナレーヌ「いちいち行動を指定することがめんどくさい貴方に！」
+			ナレーヌ「先に進める ＞ ボタンのとなりにぐるぐるマークのボタンがありますね」
+			ナレーヌ「これをクリックするとautoでターンを進めてくれるという機能もあります」
+			ナレーヌ「めんどくさいこともこれで解消ですね」
+			ナレーヌ「それから ＞ ボタンの隣にはスキップを行える ＞＞ ボタンもあります」
+			ナレーヌ「これで各種処理が驚きの速さに！」
+			ナレーヌ「やったね！」
+		</message>
+	</sinario>
+	<sinario title="行動フェーズ" priority="0">
+		<if name="NOW" value="MOVE_PRE" />
+		<if name="1ST" />
+		<message>
+			ナレーヌ「国家の移動が終わりましたでこれから行動フェーズになります」
+			ナレーヌ「キャラクターはお国柄に従って先ほど選んだ選択肢の重みづけでランダムに行動を実行します」
+			ナレーヌ「一体なにがおきるのでしょうか？？ 楽しみですね」
+		</message>
+	</sinario>
+	<sinario title="行動フェーズ後" priority="0">
+		<if name="NOW" value="MOVE_POST" />
+		<if name="1ST" />
+		<message>
+			ナレーヌ「全員の移動が終わりました。また選択モードに戻りますね」
+		</message>
+	</sinario>
+	<sinario title="終戦" priority="0">
+		<if name="NOW" value="END_ONE" />
+		<if name="1ST" />
+		<message>
+			ナレーヌ「国が１国になりました」
+			ナレーヌ「世界が制服されてしまいましたのでこのゲームは終了になります」
+			ナレーヌ「お疲れさまでした」
+		</message>
+	</sinario>
+	<sinario title="20ターン目" priority="0" img="img/nal.webp">
+		<if name="TURN" value="20" />
+		<if name="NOW" value="SELECT_CONT_PRE" />
+		<if name="1ST" />
+		<message>
+			ナレーヌ「20ターン目になりました」
+			ナレーヌ「どうでしょうか、操作には慣れてきましたか？」
+			ナレーヌ「本当なら特定イベントクリアでアドベンチャーゲームのように画面いっぱいに豪華なごちそうの絵とか」
+			ナレーヌ「でてきちゃったりしたら良いかな。とかおもったのだけれど、」
+			ナレーヌ「そんなことはありませんからね！」
+			ナレーヌ「え？　テキストで食レポだけでもー」
+			ナレーヌ「もぐもぐ(棒)」
+			ナレーヌ「おいしーい(棒)」
+			ナレーヌ「はは……。私に演技力を期待したらダメですってば」
+		</message>
+	</sinario>
+	<sinario title="50ターン目" priority="0" img="img/nal.webp">
+		<if name="TURN" value="50" />
+		<if name="NOW" value="SELECT_CONT_PRE" />
+		<if name="1ST" />
+		<message>
+			ナレーヌ「50ターン目になりましたね」
+			ナレーヌ「終わるまであと少しです」
+			ナレーヌ「………」
+			ナレーヌ「………」
+			ナレーヌ「………」
+			ナレーヌ「たぶん」
+			ナレーヌ「頑張りましょう」
+		</message>
+	</sinario>
+	<sinario title="敗戦" priority="0">
+		<if name="NOW" value="END_GAME_OVER" />
+		<if name="1ST" />
+		<message>
+			ナレーヌ「あらら、担当している国家に人が誰もいなくなってしまいましたね」
+			ナレーヌ「この場合はゲームオーバーになります」
+			ナレーヌ「お疲れさまでした」
+		</message>
+	</sinario>
+
+	<contry title="バラノーラ" priority="0" gobi="ですわ">
+		<selection name="NT" value="0" />
+		<selection name="HK" value="1" />
+		<selection name="FT" value="1" />
+		<selection name="RA" value="1" />
+		<selection name="AD" value="3" />
+		<selection name="HM" value="1" />
+		<selection name="SL" value="1" />
+		<person title="ナレーヌ" priority="0" img="img/nal_face.webp" str="10" >
+			<sinario title="自分の手番" priority="0">
+				<message>
+					%a「わーぃ。私の手番%b」
+				</message>
+			</sinario>
+		</person>
+		<person title="七日野ようこ" img="img/youko.webp" str="20" />
+		<person title="じゃば娘" img="img/jabako_face.webp" str="20" gobi="じゃば" >
+			<sinario title="じゃば娘の自己紹介" priority="0">
+				<if name="1ST" />
+				<message>
+					%a「はじめまして！」
+					%a「だいじゃばこの看板娘、じゃば娘%b！」
+				</message>
+			</sinario>
+			<sinario title="じゃば娘の突撃" priority="1">
+				<if name="SELECT" value="FT" />
+				<message>
+					%a「じゃばーんと突撃%b！」
+				</message>
+			</sinario>
+			<sinario title="じゃば娘のぼうえい" priority="1">
+				<if name="SELECT" value="HK" />
+				<message>
+					%a「ここから先は通さない%b！」
+				</message>
+			</sinario>
+			<sinario title="じゃば娘のにげる" priority="1">
+				<if name="SELECT" value="RA" />
+				<message>
+					%a「これは戦略的撤退%b〜」
+				</message>
+			</sinario>
+			<sinario title="じゃば娘のランダム" priority="1">
+				<if name="SELECT" value="NT" />
+				<message>
+					%a「気の向くまま、お散歩%b」
+				</message>
+			</sinario>
+			<sinario title="じゃば娘のふえる" priority="1">
+				<if name="SELECT" value="AD" />
+				<message>
+					%a「仲間がふえるとうれしい%b」
+				</message>
+			</sinario>
+			<sinario title="じゃば娘の搾取" priority="1">
+				<if name="SELECT" value="HM" />
+				<message>
+					%a「ちょっとだけ税金をいただく%b」
+				</message>
+			</sinario>
+			<sinario title="じゃば娘の要求" priority="1">
+				<if name="SELECT" value="SB" />
+				<message>
+					%a「おみやげを要求する%b！」
+				</message>
+			</sinario>
+			<sinario title="じゃば娘の友愛" priority="1">
+				<if name="SELECT" value="HN" />
+				<message>
+					%a「みんな仲良くする%b」
+				</message>
+			</sinario>
+			<sinario title="じゃば娘の告げ口" priority="1">
+				<if name="SELECT" value="HG" />
+				<message>
+					%a「ここだけの話%b…」
+				</message>
+			</sinario>
+			<sinario title="じゃば娘の休憩" priority="1">
+				<if name="SELECT" value="SL" />
+				<message>
+					%a「おやつを食べてひと休み%b」
+				</message>
+			</sinario>
+		</person>
+		<person title="オーカ・スターシーノ" />
+		<person title="サクラ・サバッキーノ" />
+		<person title="女騎士エル・エルブズ" />
+		<person title="女騎士カーラ・ナポリターノ" />
+		<person title="女騎士メール・ギャロップ" />
+		<person title="女騎士ヒラリー・ヴェネチアーノ団長" />
+		<person title="女騎士シノ" />
+		<person title="女騎士シルバーナ" />
+		<person title="暁の灰銀騎士" />
+		<person title="第一王女ヒメノ・バラノーラ" />
+		<person title="国王ウォーク・バラノーラ" />
+		<person title="第１女騎士のみなさん(近接型)" />
+		<person title="第２女騎士のみなさん(遠隔型)" />
+		<person title="第３女騎士のみなさん(魔法型)" />
+		<person title="第４女騎士のみなさん(くのいち)" />
+		<person title="ゴブリンの女の子" />
+		<person title="オーが―の集団" />
+		<person title="市民のみなさん" />
+		<person title="冒険者ギルドの長" />
+		<person title="冒険者ギルドの受付" />
+	</contry>
+	<contry title="ウマーズ公国" priority="1" gobi="ヒヒン">
+		<selection name="NT" value="1" />
+		<selection name="HK" value="1" />
+		<selection name="FT" value="1" />
+		<selection name="RA" value="1" />
+		<selection name="AD" value="1" />
+		<selection name="HM" value="3" />
+		<selection name="SB" value="3" />
+		<selection name="HN" value="2" />
+		<selection name="HG" value="3" />
+		<selection name="SL" value="3" />
+		<sinario title="ウマーズ公国初期メッセージ" priority="0">
+			<if name="NOW" value="SELECT_CONT_POST" />
+			<if name="1ST" />
+			<message>
+				ナレーヌ「ウマーズ公国はニンジンと牧草が大好きな国ですよ」
+			</message>
+		</sinario>
+		<sinario title="ニンジンの献上を要求する" priority="2">
+			<if name="1ST" />
+			<if name="SELECT" value="SB" />
+			<message>
+				%a「ニンジンの献上を要求する%b」
+			</message>
+			<sinario title="ニンジン要求１" priority="３">
+				<if name="1ST" />
+				<if name="SELECT" value="SB" />
+				<message>
+					%a「まだニンジンが足りない%b」
+				</message>
+				<sinario title="ニンジン要求２" priority="３">
+					<if name="1ST" />
+					<if name="SELECT" value="SB" />
+					<message>
+						%a「まだまだニンジンが足りない%b」
+					</message>
+				</sinario>
+			</sinario>
+		</sinario>
+		<sinario title="牧草外交する" priority="2">
+			<if name="SELECT" value="HN" />
+			<message>
+				%a「牧草外交する%b」
+			</message>
+		</sinario>
+		<person title="コロ・サレーノ男爵" priority="0" />
+		<person title="貴族ビル・ヴェネチアーノ" />
+		<person title="オツ・さ〜ん"  img="img/003.webp" />
+		<person title="オージ・サーマキーノ"  img="img/004.webp" />
+		<person title="老騎士(オージ様のブレーン)"  img="img/005.webp" />
+		<person title="ユリグラント男爵" img="img/006.webp" />
+		<person title="視線の４８" img="img/007.webp" />
+	</contry>
+	<contry title="ルーピー鯖" priority="1" gobi="ですサー">
+		<selection name="HK" value="1" />
+		<selection name="FT" value="1" />
+		<selection name="HM" value="1" />
+		<selection name="AD" value="3" />
+		<sinario title="ルーピー・サーバでのイベント" priority="0">
+			<if name="NOW" value="SELECT_CONT_POST" />
+			<if name="1ST" />
+			<message>
+				ナレーヌ「ちょっと長い名前のお国にですねー」
+				ナレーヌ「でも中身の人たちは俺TUEEE-というか」
+				ナレーヌ「鷹派の人たちが多いようですよ」
+				ナレーヌ「本当なのかしら？」
+			</message>
+		</sinario>
+		<person title="滝川ケン" priority="0" />
+		<person title="七日野アジア" />
+		<person title="ジア・スルターナ" />
+		<person title="メイドのリナ" />
+		<person title="ネーム・ゲイード" />
+		<person title="アリーナ・フェアリー" />
+		<person title="ケイン・スラッシュ" />
+		<person title="最強の吸血鬼" />
+		<person title="アカハ・アーカード" />
+		<person title="亡国の狙撃兵" />
+		<person title="アイル・シーサイト" />
+		<person title="花鱗の女騎士" />
+		<person title="ムサシ・フラワー" />
+		<person title="剣劇の盗麗人" />
+		<person title="エキトー・オーザキ" />
+		<person title="濡焔の大魔術" />
+		<person title="オオミヤ・イズミー" />
+		<person title="遊撃の大提督" />
+		<person title="十傑の生産主" />
+		<person title="オゥーィ・ジュージョー" />
+		<person title="癒の継続戦闘" />
+		<person title="ウ・キーマ・フナワタリ" />
+		<person title="安心の黄色" />
+		<person title="カーレ・イタシーバァ" img="img/001.webp" />
+	</contry>
+	<contry title="ユキグニア" priority="1" gobi="ゆきー">
+		<selection name="AD" value="10" />
+		<selection name="HM" value="3" />
+		<selection name="SL" value="3" />
+		<sinario title="ユキグニア初期メッセージ" priority="0">
+			<if name="NOW" value="SELECT_CONT_POST" />
+			<if name="1ST" />
+			<message>
+				ナレーヌ「あ、ユキグニアだ」
+				ナレーヌ「拳劇魔術が盛んなとろこですねー」
+			</message>
+		</sinario>
+		<sinario title="ユキグニア人をふやすぞー" priority="0">
+			<if name="NOW" value="SELECT_CONT_POST" />
+ 	        <if name="TURN" value="20" />
+			<if name="1ST" />
+			<message>
+				%a「我々はまず人を増やすぞー」
+				%a「頭数さえそろえればこっちのものだー」
+			</message>
+		</sinario>
+		<sinario title="ユキグニアそろそろうごくぞー" priority="0">
+			<if name="NOW" value="SELECT_CONT_POST" />
+ 	        <if name="TURN" value="20" />
+			<if name="1ST" />
+			<message>
+				%a「そろそろ動き出そうかな…」
+			</message>
+		</sinario>
+		<sinario title="ユキグニアうごきだすぞー" priority="0">
+ 	        <if name="TURN" value="25" />
+		    <if name="NOW" value="SELECT_CONT_POST" />
+			<if name="1ST" />
+			<selection name="NT" value="0" />
+			<message>
+				%a「じゃぁそろそろ動き出そうかな」
+				ユキグニアはついに行動を開始した。
+			</message>
+		</sinario>
+		<person title="ウィンター将軍" priority="0" img="img/002.webp" />
+		<person title="ナタリー・ヴォルケイノ補佐官" />
+		<person title="カタリー・ヴォルケイノ中将" />
+		<person title="カタリー・ヴォルケイノ少佐" />
+		<person title="リノール・サーン戦士長" />
+		<person title="ルーミートのみなさん" />
+		<person title="ラーミートのみなさん" />
+		<person title="オジービーフ" />
+		<person title="ケジービーフ" />
+		<person title="ホットココアー" />
+		<person title="ぷーりん" />
+		<person title="ごーちゃん" />
+		<person title="べねちゃん" />
+	</contry>
+	<contry title="エクスカリバー王国" priority="1" gobi="のだ">
+		<sinario title="エクスカリバー初期メッセージ" priority="0">
+			<if name="NOW" value="SELECT_CONT_POST" />
+			<if name="1ST" />
+			<message>
+				ナレーヌ「エクスカリバー王国は剣術を主体に戦う国です。」
+			</message>
+		</sinario>
+		<person title="アージ・ティート" priority="0" />
+		<person title="ハンニバル・ラウンド" />
+		<person title="サー・アーサー・チュートリア" />
+		<person title="ブルータス・オーマエ" />
+		<person title="ボーリング" />
+		<person title="ゲゲイディア" />
+		<person title="カールくん" />
+		<person title="紅蓮レット" />
+		<person title="ユーウィン" />
+		<person title="エレクトリック" />
+		<person title="カード・ロイヤル" />
+		<person title="ライク・ホエール" />
+		<person title="ペテルシア" />
+		<person title="トルケミスタン" />
+		<person title="へーベル" />
+		<person title="パロディミウス" />
+		<person title="ディナたん" />
+		<person title="モダンなレッド" />
+	</contry>
+	<location title="ふわもーこ" />
+	<location title="ことりー" />
+	<location title="ぽかぽーん" />
+	<location title="きらりーん" />
+	<location title="そよかぜー" />
+	<location title="ほしぞらーん" />
+	<location title="ほしぞらー" />
+	<location title="なみうちーぃ" />
+	<location title="ひだまり" />
+	<location title="ころころーん" />
+	<location title="かちこーん" />
+	<location title="ほくほーく" />
+	<location title="アルドリーフ" />
+	<location title="赤岩の砦" />
+	<location title="エクスカリバー" />
+	<location title="エルフの里" />
+	<location title="スラッシュ" />
+	<location title="スルターナ" />
+	<location title="エンパイヤ">
+		<sinario title="エンパイヤ―" priority="30">
+			<if name="1ST" />
+			<message>
+				ナレーヌ「この土地はエンパイヤ―帝国の首都だったところだよー」
+			</message>
+		</sinario>
+	</location>
+	<location title="メギリア" />
+	<location title="キルフィア" />
+	<location title="クワクワ高原" />
+	<location title="ポラリア" />
+	<location title="フランベル" />
+	<location title="黄昏の都" />
+	<location title="黄昏ト暁の都" />
+	<location title="暁の都" />
+	<location title="木漏れ日の園" />
+	<location title="ユナリア" />
+	<location title="カリカリーニャ" />
+	<location title="ミドルロック" />
+	<location title="ラリーの壁" />
+	<location title="有機カリの森" />
+	<location title="魔術師生家" />
+	<location title="団本陣" />
+	<location title="南部" />
+	<location title="地上海" />
+	<location title="妖精の帝国" />
+	<location title="魔属領" />
+</root>

@@ -1,0 +1,34 @@
+package com.github.tand0.daijabako2.util;
+
+/**
+ * ロジックと画面で共通に使う定数
+ * @author 安藤
+ *
+ */
+public final class GameConst {
+
+	/** マップの幅(地域の座標の範囲) */
+	public static final int WINDOW_MAP_X = 220;
+
+	/** マップの高さ(地域の座標の範囲) */
+	public static final int WINDOW_MAP_Y = 145;
+
+	/** ミニイベント／死んだ */
+	public static final String EVENT_DEAD = "img/dead.webp";
+
+	/** ミニイベント／攻撃 */
+	public static final String EVENT_ATTACK = "img/attack.webp";
+
+	/** ミニイベント／奪取 */
+	public static final String EVENT_GET = "img/get.webp";
+
+	/** ミニイベント／選挙 */
+	public static final String EVENT_VOTE = "img/vote.webp";
+
+	/** ミニイベント／復活 */
+	public static final String EVENT_CREATE = "img/create.webp";
+
+	/** コンストラクタ(生成しない) */
+	private GameConst() {
+	}
+}
