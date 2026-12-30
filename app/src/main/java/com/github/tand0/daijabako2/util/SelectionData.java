@@ -155,6 +155,11 @@ public class SelectionData {
 	}
 	
 	
+	/** 敵がいる地域には入れない行動(防衛、逃げる)か？ */
+	public boolean avoidsEnemy() {
+		return (signature == SG.HK) || (signature == SG.RA);
+	}
+	
 	/**
 	 * 移動先を選べる行動か？
 	 * @return 選べるならtrue

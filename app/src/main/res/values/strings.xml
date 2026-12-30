@@ -120,6 +120,7 @@
         <item>やさしい</item>
         <item>ふつう</item>
         <item>むずかしい</item>
+        <item>おに</item>
     </string-array>
     <!-- 並びはEventLocation.KINDと同じ -->
     <string-array name="kinds">

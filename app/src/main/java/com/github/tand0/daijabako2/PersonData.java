@@ -60,6 +60,8 @@ final class PersonData {
         contryNumber = contry.getContryNumber();
         nextLocations = location == null
                 ? new ArrayList<>() : new ArrayList<>(location.getLocationSet());
+        // 防衛と逃げるでは、敵がいる地域を選べない
+        nextLocations.removeIf(next -> !state.getData().canEnter(person, selection, next));
         for (int i = 0; i < shortages.length; i++) {
             shortages[i] = person.getShortage(SelectionData.DATA[i]);
         }

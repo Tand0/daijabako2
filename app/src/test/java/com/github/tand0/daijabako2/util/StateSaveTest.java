@@ -455,6 +455,78 @@ public class StateSaveTest {
     }
 
     @Test
+    public void おにの先読みは_行動だけを変え_ほかの状態は変えない() throws Exception {
+        Player player = new Player(null);
+        player.play();
+        State state = new State(null, load());
+        restore(state, player.middle);
+        state.setLookahead(new Lookahead(StateSaveTest::load, 2, 300));
+        EventContry contry = state.getData().getContryList().stream()
+                .filter(c -> !c.isPc() && c.isAlive()).findFirst().orElseThrow(AssertionError::new);
+        // 行動をそろえて保存を比べれば、行動以外が変わっていないことが分かる
+        state.getBrain().decide(contry, State.LEVEL.ONI);
+        List<int[]> before = contry.getArivePersonList().stream()
+                .map(state::readOrder).collect(Collectors.toList());
+        byte[] data = save(state);
+        new Lookahead(StateSaveTest::load, 2, 300).improve(state, contry);
+        for (EventPerson person : contry.getArivePersonList()) {
+            assertTrue(person.getSelection() != null);
+            assertEquals(EventPerson.Shortage.NONE, person.getShortage(person.getSelection()));
+            assertTrue(person.getToLocation() == null
+                    || person.getLocation().getLocationSet().contains(person.getToLocation()));
+        }
+        before.forEach(state::writeOrder);
+        assertArrayEquals(data, save(state));
+    }
+
+    @Test
+    public void 防衛と逃げるでは_敵がいる地域へ移動できず_防衛は自国の中だけ() throws Exception {
+        Player player = new Player(null);
+        player.play();
+        for (SelectionData.SG sg : new SelectionData.SG[]{
+                SelectionData.SG.HK, SelectionData.SG.RA, SelectionData.SG.FT}) {
+            boolean avoids = sg != SelectionData.SG.FT;
+            for (boolean allied : new boolean[]{false, true}) {
+                State state = faceOff(player.middle);
+                XMLData data = state.getData();
+                EventPerson me = state.myPerson;
+                EventContry other = data.getContryList().get(1);
+                EventLocation here = me.getLocation();
+                EventLocation next = other.getPersonList().get(0).getLocation();
+                if (allied) {
+                    me.getContry().setAlly(other);
+                    other.setAlly(me.getContry());
+                }
+                boolean blocked = avoids && (!allied || sg == SelectionData.SG.HK);
+                me.setSelection(SelectionData.getSignatureToSelectionData(sg));
+                assertEquals(sg + " " + allied, !blocked, data.canEnter(me, me.getSelection(), next));
+                // 自動で選ばれる移動先も、敵を避ける。周りを自国にして、防衛でも動けるようにする
+                here.getLocationSet().stream().filter(l -> l != next).forEach(me.getContry()::addLocation);
+                if (blocked) {
+                    if (sg == SelectionData.SG.HK) {
+                        // 国境では動かない
+                        data.invokeMovePersion(me);
+                        assertEquals(null, me.getToLocation());
+                        // 自国の地域なら、敵がいないときだけ入れる
+                        other.getLocationSet().clear();
+                        me.getContry().addLocation(next);
+                        assertEquals(allied, data.canEnter(me, me.getSelection(), next));
+                        blocked = !allied;
+                    }
+                    for (int i = 0; blocked && i < 50; i++) {
+                        data.invokeMovePersion(me);
+                        assertTrue(me.getToLocation() != next);
+                    }
+                }
+                // 決めたあとに敵が入ってきたときは、その場に残る
+                me.setToLocation(next);
+                state.invokePerson();
+                assertEquals(sg + " " + allied, blocked ? here : next, me.getLocation());
+            }
+        }
+    }
+
+    @Test
     public void 治安不足で休憩すると治安が上がる() throws Exception {
         Player player = new Player(null);
         player.play();

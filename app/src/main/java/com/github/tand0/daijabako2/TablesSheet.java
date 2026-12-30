@@ -34,7 +34,7 @@ public class TablesSheet extends MapSheet {
 
     private final Adapter adapter = new Adapter();
     private Screen screen;
-    private Table table = Table.MINE;
+    private Table table = Table.PEOPLE;
     /** 地域の並べ替え方。並びはtable_sortsと同じ */
     private int sort;
 

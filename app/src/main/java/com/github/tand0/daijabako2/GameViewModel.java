@@ -154,6 +154,8 @@ public class GameViewModel extends AndroidViewModel {
         private final MapTerrain mapTerrain = new MapTerrain();
         private Bitmap terrain;
         private boolean mapVisible;
+        /** 表示を待っている、増えたログがあるか */
+        private boolean lineAdded;
         private final boolean fromSave;
         /** 続きの説明(続きがないときはnull) */
         private String saved;
@@ -169,6 +171,7 @@ public class GameViewModel extends AndroidViewModel {
         private void play() {
             try {
                 game = new State(this, GameData.load(getApplication()));
+                game.setLoader(() -> GameData.load(getApplication()));
             } catch (IOException e) {
                 Log.e("GameViewModel", "ゲームデータを読み込めません", e);
                 onUi(() -> screen.setValue(Screen.ERROR));
@@ -282,6 +285,7 @@ public class GameViewModel extends AndroidViewModel {
         public void addMessage(Message.TYPE type, String title, String message,
                                String miniEvent, String bigEvent) {
             lines.addLast(new Screen.Line(type, message));
+            lineAdded = true;
             if (MAX_LINES < lines.size()) {
                 lines.removeFirst();
             }
@@ -296,8 +300,13 @@ public class GameViewModel extends AndroidViewModel {
             saveIfNeeded();
             Screen next = createScreen();
             Bgm.Track music = chooseMusic();
+            boolean line = lineAdded;
+            lineAdded = false;
             onUi(() -> {
                 screen.setValue(next);
+                if (line) {
+                    sounds.playLine();
+                }
                 bgm.play(music);
             });
         }

@@ -152,8 +152,9 @@ public class MainActivityTest {
             scenario.onActivity(a -> {
                 a.findViewById(R.id.auto).performClick();
                 game(a).action(State.ACTION_TYPE.SPEED_UP);
-                game(a).action(State.ACTION_TYPE.SPEED_UP);
             });
+            waitForActions(scenario);
+            scenario.onActivity(a -> assertEquals(3, game(a).getState().getSpeedUpFlag()));
             GameViewModel[] game = new GameViewModel[1];
             scenario.onActivity(a -> game[0] = game(a));
             // moveToStateは、ウィンドウ表示の端末では裏に回らないので使わない
@@ -355,6 +356,10 @@ public class MainActivityTest {
                 CreditsView credits = a.findViewById(R.id.credits);
                 assertTrue(credits.isFinished());
                 assertTrue(credits.isShown());
+                // 最後に止まるまで、曲が鳴り続ける
+                Bgm bgm = game(a).bgm;
+                assertEquals(Bgm.Track.LOSE, bgm.getTrack());
+                assertEquals(bgm.isEnabled() && bgm.isAvailable(), bgm.isPlaying());
                 credits.performClick();
             });
             waitForPhase(scenario, Screen.Phase.TITLE);
@@ -365,6 +370,29 @@ public class MainActivityTest {
                 assertEquals(View.GONE, a.findViewById(R.id.credits).getVisibility());
                 assertTrue(a.findViewById(R.id.start_new).isShown());
             });
+        }
+    }
+
+    @Test
+    public void おにで始めると_ログの音を鳴らしながら次のターンまで進む() {
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            waitForPhase(scenario, Screen.Phase.TITLE);
+            scenario.onActivity(a -> game(a).startNew(State.LEVEL.ONI));
+            SystemClock.sleep(500);
+            // 最初の説明の間も、自動が効く
+            scenario.onActivity(a -> {
+                a.findViewById(R.id.auto).performClick();
+                game(a).action(State.ACTION_TYPE.SPEED_UP);
+            });
+            waitForPhase(scenario, Screen.Phase.STORY);
+            pressUntil(scenario, Screen.Phase.MY_TURN);
+            scenario.onActivity(a -> {
+                assertEquals(State.LEVEL.ONI, game(a).getState().getLevel());
+                assertTrue(0 < game(a).sounds.lineCount);
+                a.findViewById(R.id.turn_end).performClick();
+            });
+            pressUntil(scenario, Screen.Phase.STORY);
+            pressUntil(scenario, Screen.Phase.MY_TURN);
         }
     }
 
@@ -523,7 +551,8 @@ public class MainActivityTest {
             State[] state = new State[1];
             SelectionData fight = SelectionData.getSignatureToSelectionData(SelectionData.SG.FT);
             SelectionData rest = SelectionData.getSignatureToSelectionData(SelectionData.SG.SL);
-            EventLocation next = person.get().nextLocations.get(0);
+            List<EventLocation> around = new ArrayList<>(person.get().location.getLocationSet());
+            EventLocation next = around.get(0);
             scenario.onActivity(a -> {
                 state[0] = game(a).getState();
                 state[0].setSelection(person.get().person, fight);
@@ -534,20 +563,35 @@ public class MainActivityTest {
             scenario.onActivity(a -> {
                 View view = a.getSupportFragmentManager().findFragmentByTag("PersonSheet").requireView();
                 assertTrue(checked(view).startsWith(next.getTitle()));
-                assertEquals(person.get().nextLocations.size() + 1,
+                assertEquals(around.size() + 1,
                         ((Spinner) view.findViewById(R.id.person_choices)).getCount());
                 // 移動先を選ぶ間も、マップは見えている
                 assertFalse(Rect.intersects(screenRect(a.findViewById(R.id.map_panel)), screenRect(view)));
             });
 
             // マップの印を押しても選べる。候補でない地域は選べない
-            EventLocation last = person.get().nextLocations.get(person.get().nextLocations.size() - 1);
+            EventLocation last = around.get(around.size() - 1);
             state[0].setToLocation(person.get().person, null);
             waitForOrder(scenario, order -> order.people.get(0).toLocation == null);
             tapMap(scenario, person.get().location);
             tapMap(scenario, last);
             waitForOrder(scenario, order -> order.people.get(0).toLocation == last);
             assertEquals(Sounds.Kind.OK, sounds(scenario).last);
+
+            // 「にげる」では、敵がいる地域は選べない
+            com.github.tand0.daijabako2.util.EventPerson foe = state[0].getData().getContryList().get(1).getArivePersonList().get(0);
+            EventLocation foePlace = foe.getLocation();
+            foe.setLocation(last);
+            SelectionData run = SelectionData.getSignatureToSelectionData(SelectionData.SG.RA);
+            state[0].setSelection(person.get().person, run);
+            waitForOrder(scenario, order -> order.people.get(0).selection == run);
+            scenario.onActivity(a -> {
+                PersonData now = game(a).getScreen().getValue().order.people.get(0);
+                assertFalse(now.nextLocations.contains(last));
+                assertEquals(now.nextLocations.size() + 1, ((Spinner) a.getSupportFragmentManager()
+                        .findFragmentByTag("PersonSheet").requireView().findViewById(R.id.person_choices)).getCount());
+            });
+            foe.setLocation(foePlace);
 
             // 外交では、相手の国を選べる
             SelectionData friend = SelectionData.getSignatureToSelectionData(SelectionData.SG.HN);
@@ -605,9 +649,9 @@ public class MainActivityTest {
             });
             waitForMap(scenario, map -> selected(map).size() == 1);
             scenario.onActivity(a -> a.findViewById(R.id.tables).performClick());
-            // 最初は自領地の一覧が開く
+            // 最初は選択人の一覧が開く
             SystemClock.sleep(300);
-            scenario.onActivity(a -> assertEquals(TablesSheet.Table.MINE.ordinal(),
+            scenario.onActivity(a -> assertEquals(TablesSheet.Table.PEOPLE.ordinal(),
                     ((TabLayout) tables(a).findViewById(R.id.table_tabs)).getSelectedTabPosition()));
 
             TableData[] data = new TableData[1];
@@ -672,8 +716,9 @@ public class MainActivityTest {
             scenario.onActivity(a -> {
                 a.findViewById(R.id.auto).performClick();
                 game(a).action(State.ACTION_TYPE.SPEED_UP);
-                game(a).action(State.ACTION_TYPE.SPEED_UP);
             });
+            waitForActions(scenario);
+            scenario.onActivity(a -> assertEquals(3, game(a).getState().getSpeedUpFlag()));
             scenario.onActivity(a -> {
                 // 自動の間は、ボタンに印が付く
                 game(a).getScreen().observe(a, screen -> marked[0] |= screen.auto

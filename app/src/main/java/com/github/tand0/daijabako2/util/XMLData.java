@@ -244,17 +244,9 @@ public class XMLData {
 			// 移動可能なロケーションに敵がいない場所へ移動
 			ansLocationList =
 					person.getLocation().getLocationSet().stream()
-					.filter(
-							nowLocation->
-							! this.getContryList().stream()
-							.filter(contry->(contry != person.getContry()) && (contry != person.getContry().getAlly()))
-							.flatMap(contry->contry.getArivePersonList().stream())
-							.anyMatch(pson->pson.getLocation() == nowLocation))
+					.filter(nowLocation->canEnter(person,person.getSelection(),nowLocation))
 					.collect(Collectors.toSet());
-			if (ansLocationList.isEmpty()) {
-				//四面楚歌ならランダムに動いて玉砕する
-				ansLocationList = person.getLocation().getLocationSet();
-			}
+			// 四面楚歌なら動かない
 			break;
 		default:
 			// 移動しない
@@ -273,6 +265,31 @@ public class XMLData {
 		person.setToLocation(location);
 	}
 
+	/**
+	 * その行動で移動できる、隣の地域か？
+	 * 防衛と逃げるでは、敵(自国と同盟国以外の人)がいる地域に入れない。防衛では、自国の地域にしか入れない
+	 * @param person 移動する人
+	 * @param selection 行動
+	 * @param location 移動先
+	 * @return 移動できるならtrue
+	 */
+	public boolean canEnter(EventPerson person,SelectionData selection,EventLocation location) {
+		if ((person.getLocation() == null) || !person.getLocation().getLocationSet().contains(location)) {
+			return false;
+		}
+		if ((selection == null) || !selection.avoidsEnemy()) {
+			return true;
+		}
+		if ((selection.signature == SelectionData.SG.HK)
+				&& !person.getContry().getLocationSet().contains(location)) {
+			return false;
+		}
+		return getContryList().stream()
+				.filter(contry->(contry != person.getContry()) && (contry != person.getContry().getAlly()))
+				.flatMap(contry->contry.getArivePersonList().stream())
+				.noneMatch(other->other.getLocation() == location);
+	}
+	
 	/**
 	 * 一番近いロケーションを返す 
 	 * @param person 人情報
@@ -296,6 +313,9 @@ public class XMLData {
 					// 「現時点で動かない」が確定する
 					return new TreeSet<EventLocation>();
 				}
+			}
+			if (!canEnter(person,person.getSelection(),targetLocation)) {
+				continue;
 			}
 			//System.out.println("地域=" + targetLocation);
 			FildResult nowResult = this.findNearEnemyContry(person.getContry(),targetLocation);

@@ -13,6 +13,7 @@ import java.util.Random;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.Callable;
 import java.util.concurrent.LinkedBlockingDeque;
 import java.util.concurrent.TimeUnit;
 import java.util.function.IntPredicate;
@@ -350,7 +351,7 @@ public class State {
 			this.now = NOW.SELECT_CONT_POST;
 			break;
 		case SELECT_CONT_POST:
-			if (this.d.getContryList().stream()
+			if (!simulating && this.d.getContryList().stream()
 					.filter(cont->cont.isPc())
 					.mapToInt(cont->cont.getLocationSet().size()).sum()
 					<= 0){
@@ -827,7 +828,7 @@ public class State {
 						&& (person.getSelection() != null)
 						&& person.getSelection().canChooseLocation()
 						&& ((toLocation == null)
-							|| person.getLocation().getLocationSet().contains(toLocation))) {
+							|| d.canEnter(person,person.getSelection(),toLocation))) {
 					person.setToLocation(toLocation);
 				}
 			});
@@ -1247,10 +1248,101 @@ public class State {
 		decideSelection();
 	}
 	
+	/**
+	 * 「おに」の先読みを使えるようにする
+	 * @param loader ゲームデータを新しく読み込む処理
+	 */
+	public void setLoader(Callable<XMLData> loader) {
+		setLookahead(new Lookahead(()->{
+			try {
+				return loader.call();
+			} catch (IOException | RuntimeException e) {
+				throw e;
+			} catch (Exception e) {
+				throw new IOException(e);
+			}
+		},THINK_THREADS,THINK_MILLIS));
+	}
+	
+	void setLookahead(Lookahead lookahead) {
+		this.lookahead = lookahead;
+	}
+	
+	/** 先読みの試し打ちに使うゲームにする */
+	void startSimulation() {
+		simulating = true;
+	}
+	
+	Random getRandom() {
+		return rand;
+	}
+	
+	Brain getBrain() {
+		return brain;
+	}
+	
+	/** 1人の行動を番号で表す */
+	int[] readOrder(EventPerson person) {
+		return new int[] {allPersonList.indexOf(person),
+				Arrays.asList(SelectionData.DATA).indexOf(person.getSelection()),
+				allLocationList.indexOf(person.getToLocation()),
+				d.getContryList().indexOf(person.getToContry())};
+	}
+	
+	/** 番号で表した行動を設定する */
+	void writeOrder(int[] order) {
+		EventPerson person = allPersonList.get(order[0]);
+		person.setSelection(order[1] < 0 ? null : SelectionData.DATA[order[1]]);
+		person.setToLocation(order[2] < 0 ? null : allLocationList.get(order[2]));
+		person.setToContry(order[3] < 0 ? null : d.getContryList().get(order[3]));
+	}
+	
+	/**
+	 * 全員の行動が決まったことにして、先まで進める
+	 * @param mine 評価する国。この国の行動だけは決まっている
+	 * @param depth 進めるターン数
+	 * @return 国の良さ。0から1
+	 */
+	double simulate(EventContry mine,int depth) {
+		for (EventContry contry : d.getContryList()) {
+			contry.setPc(false);
+			if ((contry != mine) && contry.isAlive()) {
+				myContry = contry;
+				brain.decide(contry,LEVEL.ONI);
+			}
+		}
+		level = LEVEL.ONI;
+		contryMoveList.clear();
+		personMoveList.clear();
+		messageList.clear();
+		now = NOW.SELECT_POST;
+		int end = turn + depth;
+		while ((now != NOW.END) && (turn < end)) {
+			mainLoop();
+			messageList.clear();
+		}
+		if (getUnifier() == mine) {
+			return 1;
+		}
+		double all = 0;
+		double own = 0;
+		for (EventContry contry : d.getContryList()) {
+			int lands = contry.getLocationSet().size();
+			double power = lands == 0 ? 0 : lands + contry.getArivePersonList().stream()
+					.mapToDouble(person->0.3 + person.getHp() * 0.003).sum();
+			all += power;
+			own = contry == mine ? power : own;
+		}
+		return all == 0 ? 0 : own / all;
+	}
+	
 	/** 生きている人の行動を決める。自分で動かす国は割合に従い、ほかの国は状況を見て決める */
 	protected void decideSelection() {
 		if (!myContry.isPc()) {
 			brain.decide(myContry,level);
+			if ((level == LEVEL.ONI) && (lookahead != null) && !simulating) {
+				lookahead.improve(this,myContry);
+			}
 			return;
 		}
 		this.myContry.getArivePersonList().stream().forEachOrdered(person->thinkingTimeOne(person));
@@ -1415,6 +1507,13 @@ public class State {
 		//
 		// まずは移動
 		EventLocation toLocation = this.myPerson.getToLocation();
+		if ((toLocation != null) && myPerson.getSelection().avoidsEnemy()
+				&& !d.canEnter(myPerson,myPerson.getSelection(),toLocation)) {
+			// 行動を決めたあとに、敵が入ってきたか、領土を奪われた
+			addMessage("%aは " + toLocation + " へ行けなくなったので、その場に残った");
+			toLocation = null;
+			myPerson.setToLocation(null);
+		}
 		if (isBetraying(myPerson)) {
 			breakAlly(myContry);
 		}
@@ -1776,7 +1875,9 @@ public class State {
 		String betrayed = null;
 		int[] likes = null;
 		if ((now != null) && now.canChooseLocation() && (person.getLocation() != null)) {
-			EventLocation place = person.getToLocation() == null ? person.getLocation() : person.getToLocation();
+			EventLocation place = (person.getToLocation() == null)
+					|| (now.avoidsEnemy() && !d.canEnter(person,now,person.getToLocation()))
+							? person.getLocation() : person.getToLocation();
 			EventContry owner = d.getLocationToContry(place);
 			boolean traitor = isBetraying(person);
 			betrayed = traitor ? contry.getAlly().getTitle() : null;
@@ -1996,7 +2097,7 @@ public class State {
 	private int speedUpFlag;
 	
 	/** 自動にしたときの速さ */
-	private int autoSpeed = 1;
+	private int autoSpeed = 2;
 
 	/** スキップフラグ */
 	private boolean skipTurnFlag;
@@ -2012,6 +2113,18 @@ public class State {
 	
 	/** コンピューターの国の思考 */
 	private final Brain brain;
+	
+	/** 「おに」の先読み。使えないときはnull */
+	private Lookahead lookahead;
+	
+	/** 先読みの試し打ちに使うゲームか */
+	private boolean simulating;
+	
+	/** 先読みで、同時に試し打ちする数 */
+	private static final int THINK_THREADS = Math.max(1,Math.min(4,Runtime.getRuntime().availableProcessors() - 2));
+	
+	/** 先読みで、1つの国が考える時間(ミリ秒) */
+	private static final long THINK_MILLIS = 350;
 	
 	/** 敵の強さ */
 	private LEVEL level = LEVEL.NORMAL;
@@ -2041,7 +2154,9 @@ public class State {
 		/** ふつう */
 		NORMAL(60),
 		/** むずかしい */
-		HARD(100);
+		HARD(100),
+		/** おに。点数を調整し、先読みもする */
+		ONI(100);
 		
 		private LEVEL(int skill) {
 			this.skill = skill;

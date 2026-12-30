@@ -21,3 +21,6 @@ local.properties
 
 # 音楽のファイル(公開リポジトリには置かない。入手先はREADMEを参照)
 /app/src/main/assets/bgm/
+
+# Android Studioで作った公開用のAPK、AAB
+/app/release/
