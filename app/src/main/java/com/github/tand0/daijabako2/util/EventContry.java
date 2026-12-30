@@ -27,7 +27,9 @@ public class EventContry extends Event {
 		if (element == null) {
 			pcFlag = false;
 			this.gobi = "";
+			this.rival = "";
 		} else {
+			this.rival = element.getAttribute("rival");
 			String priorityString = element.getAttribute("priority");
 			if ((priorityString != null) && priorityString.equals("0")) {
 				pcFlag = true;
@@ -156,6 +158,17 @@ public class EventContry extends Event {
 		this.pcFlag = pcFlag;
 	}
 
+	/**
+	 * 仲の悪い国の名前の取得
+	 * @return 国の名前。ないときは空文字
+	 */
+	public String getRival() {
+		return rival;
+	}
+	
+	/** 仲の悪い国の名前 */
+	private final String rival;
+	
 	/** 国番号 */
 	private final int contryNumber;
 	

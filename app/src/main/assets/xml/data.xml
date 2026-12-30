@@ -60,7 +60,7 @@
 		<message>
 			ナレーヌ「いちいち行動を指定することがめんどくさい貴方に！」
 			ナレーヌ「下のほうに「自動」ボタンがありますね」
-			ナレーヌ「これをクリックするとautoでターンを進めてくれるという機能もあります」
+			ナレーヌ「これを押すと、次のあなたのターンまで自動で進めてくれます」
 			ナレーヌ「めんどくさいこともこれで解消ですね」
 			ナレーヌ「それから「早送り」ボタンを押すたびに、進む速さが変わります」
 			ナレーヌ「これで各種処理が驚きの速さに！」
@@ -391,7 +391,7 @@
 		<person title="冒険者ギルドの長" />
 		<person title="冒険者ギルドの受付" />
 	</contry>
-	<contry title="ウマーズ公国" priority="1" gobi="ヒヒン">
+	<contry title="グンマー帝国" priority="1" gobi="ヒヒン">
 		<selection name="NT" value="1" />
 		<selection name="HK" value="1" />
 		<selection name="FT" value="1" />
@@ -402,11 +402,11 @@
 		<selection name="HN" value="2" />
 		<selection name="HG" value="3" />
 		<selection name="SL" value="3" />
-		<sinario title="ウマーズ公国初期メッセージ" priority="0">
+		<sinario title="グンマー帝国初期メッセージ" priority="0">
 			<if name="NOW" value="SELECT_CONT_POST" />
 			<if name="1ST" />
 			<message>
-				ナレーヌ「ウマーズ公国はニンジンと牧草が大好きな国ですよ」
+				ナレーヌ「グンマー帝国はニンジンと牧草が大好きな国ですよ」
 			</message>
 		</sinario>
 		<sinario title="ニンジンの献上を要求する" priority="2">
@@ -437,14 +437,14 @@
 			</message>
 		</sinario>
 		<!-- 国の節目のイベント。1回だけ起きる -->
-		<sinario title="ウマーズ公国 はじめての仲間" milestone="true">
+		<sinario title="グンマー帝国 はじめての仲間" milestone="true">
 			<if name="PERSON_MIN" value="2" />
 			<message>
 				%a「ヒヒーン！　群れに仲間が増えた%b！」
 				%a「歓迎のしるしに、とっておきのニンジンを1本あげる%b」
 				みんな「パカラッ、パカラッ（歓迎の足踏み）」
 			</message>
-			<sinario title="ウマーズ公国 最後の1人" milestone="true">
+			<sinario title="グンマー帝国 最後の1人" milestone="true">
 				<if name="PERSON_MAX" value="1" />
 				<message>
 					%a「群れが、自分だけになった%b……ヒィン……」
@@ -452,7 +452,7 @@
 				</message>
 			</sinario>
 		</sinario>
-		<sinario title="ウマーズ公国 仲間が10人" milestone="true">
+		<sinario title="グンマー帝国 仲間が10人" milestone="true">
 			<if name="PERSON_MIN" value="10" />
 			<message>
 				%a「10頭そろった%b！　これでレースが開ける%b！」
@@ -460,28 +460,28 @@
 				ナレーヌ「頭で数えるんですね、この国……」
 			</message>
 		</sinario>
-		<sinario title="ウマーズ公国 地域が2つ" milestone="true">
+		<sinario title="グンマー帝国 地域が2つ" milestone="true">
 			<if name="LOCATION_MIN" value="2" />
 			<message>
 				%a「牧場が2つになった%b！　走る場所が倍だ%b！」
 				みんな「パカラッ、パカラッ、パカラッ」
 			</message>
 		</sinario>
-		<sinario title="ウマーズ公国 地域が5つ" milestone="true">
+		<sinario title="グンマー帝国 地域が5つ" milestone="true">
 			<if name="LOCATION_MIN" value="5" />
 			<message>
 				%a「牧場が5つだ%b！　右も左も、見わたすかぎり牧草だ%b！」
 				%a「食べても食べても、なくならない%b。モグモグ」
 			</message>
 		</sinario>
-		<sinario title="ウマーズ公国 地域の半分" milestone="true">
+		<sinario title="グンマー帝国 地域の半分" milestone="true">
 			<if name="LOCATION_RATE" value="50" />
 			<message>
 				%a「世界の半分は牧場になった%b！　最後の直線コースだ%b！」
 				%a「ムチはいらない%b。ニンジンをくれ%b！」
 			</message>
 		</sinario>
-		<sinario title="ウマーズ公国 すべての地域" milestone="true">
+		<sinario title="グンマー帝国 すべての地域" milestone="true">
 			<if name="LOCATION_RATE" value="100" />
 			<message>
 				%a「いっちゃーく！　世界の果てまで走りきった%b！」
@@ -489,14 +489,14 @@
 				ナレーヌ「写真判定の必要なし。ぶっちぎりの優勝です！」
 			</message>
 		</sinario>
-		<sinario title="ウマーズ公国 じゃば娘が仲間に" milestone="true">
+		<sinario title="グンマー帝国 じゃば娘が仲間に" milestone="true">
 			<if name="MEMBER" value="じゃば娘" />
 			<message>
 				じゃば娘「じゃばーん！　乗せてほしいじゃば！」
 				%a「ヒヒン？　いい%b。しっかりつかまる%b！」
 				ナレーヌ「パカラッ、パカラッ、じゃばーっ。……速い」
 			</message>
-			<sinario title="ウマーズ公国 じゃば娘とのお別れ" milestone="true">
+			<sinario title="グンマー帝国 じゃば娘とのお別れ" milestone="true">
 				<if name="NO_MEMBER" value="じゃば娘" />
 				<message>
 					馬丁「背中が軽くて、さびしいヒヒン……ブルル」
@@ -504,56 +504,56 @@
 				</message>
 			</sinario>
 		</sinario>
-		<sinario title="ウマーズ公国 じゃば娘との日々" milestone="true">
+		<sinario title="グンマー帝国 じゃば娘との日々" milestone="true">
 			<if name="MEMBER_TURN" value="じゃば娘" />
 			<message>
 				じゃば娘「乗馬がうまくなったじゃば。ニンジンもかじれるじゃば」
 				馬丁「じゃば娘さん、それは晩ごはんのニンジンだヒヒン……」
 			</message>
 		</sinario>
-		<sinario title="ウマーズ公国 お金がない" milestone="true">
+		<sinario title="グンマー帝国 お金がない" milestone="true">
 			<if name="MONEY_MAX" value="0" />
 			<message>
 				%a「ニンジンを買うお金がない%b……ヒィン……」
 				%a「しばらくは、道ばたの草をかじる%b。モソモソ」
 			</message>
 		</sinario>
-		<sinario title="ウマーズ公国 お金持ち" milestone="true">
+		<sinario title="グンマー帝国 お金持ち" milestone="true">
 			<if name="MONEY_MIN" value="1000" />
 			<message>
 				%a「ニンジン御殿が建つ%b！　柱も屋根もニンジンだ%b！」
 				ナレーヌ「建てたそばから、みなさんが食べています」
 			</message>
 		</sinario>
-		<sinario title="ウマーズ公国 きらわれた" milestone="true">
+		<sinario title="グンマー帝国 きらわれた" milestone="true">
 			<if name="LIKE_UNDER" value="0" />
 			<message>
 				%a「%eに、後ろ足で砂をかけられた%b！　ブルルッ！」
 				ナレーヌ「先にかけたのは、どちらでしたっけ？」
 			</message>
 		</sinario>
-		<sinario title="ウマーズ公国 大の仲良し" milestone="true">
+		<sinario title="グンマー帝国 大の仲良し" milestone="true">
 			<if name="LIKE_OVER" value="100" />
 			<message>
 				%a「%eとは、もう鼻をすり寄せる仲だ%b。スリスリ」
 				%a「いちばん甘いニンジンを、半分こする%b」
 			</message>
 		</sinario>
-		<sinario title="ウマーズ公国 領土がない" milestone="true">
+		<sinario title="グンマー帝国 領土がない" milestone="true">
 			<if name="LOCATION_MAX" value="0" />
 			<message>
 				%a「牧場がなくなった%b！　どこで草を食べればいい%b！」
 				ナレーヌ「野生に返る前に、牧場を取り戻しましょう」
 			</message>
 		</sinario>
-		<sinario title="ウマーズ公国 よその国が全滅" milestone="true">
+		<sinario title="グンマー帝国 よその国が全滅" milestone="true">
 			<if name="CONTRY_MAX" value="4" />
 			<message>
 				%a「よその国が1つ落馬した%b。コースが広くなった%b」
 				ナレーヌ「最後まで立っていた馬が勝ちます。いえ、国が」
 			</message>
 		</sinario>
-		<sinario title="ウマーズ公国 残り2国" milestone="true">
+		<sinario title="グンマー帝国 残り2国" milestone="true">
 			<if name="CONTRY_MAX" value="2" />
 			<message>
 				%a「残りは2頭立て、一騎打ちだ%b！」
@@ -737,19 +737,19 @@
 		<person title="安心の黄色" />
 		<person title="カーレ・イタシーバァ" img="img/001.webp" />
 	</contry>
-	<contry title="ユキグニア" priority="1" gobi="ゆきー">
+	<contry title="イバラニア王国" priority="1" gobi="だっぺ" rival="グンマー帝国">
 		<selection name="AD" value="10" />
 		<selection name="HM" value="3" />
 		<selection name="SL" value="3" />
-		<sinario title="ユキグニア初期メッセージ" priority="0">
+		<sinario title="イバラニア王国初期メッセージ" priority="0">
 			<if name="NOW" value="SELECT_CONT_POST" />
 			<if name="1ST" />
 			<message>
-				ナレーヌ「あ、ユキグニアだ」
-				ナレーヌ「拳劇魔術が盛んなとろこですねー」
+				ナレーヌ「あ、イバラニア王国だ」
+				ナレーヌ「拳劇魔術が盛んなところですねー」
 			</message>
 		</sinario>
-		<sinario title="ユキグニア人をふやすぞー" priority="0">
+		<sinario title="イバラニア王国人をふやすぞー" priority="0">
 			<if name="NOW" value="SELECT_CONT_POST" />
  	        <if name="TURN" value="20" />
 			<if name="1ST" />
@@ -758,7 +758,7 @@
 				%a「頭数さえそろえればこっちのものだー」
 			</message>
 		</sinario>
-		<sinario title="ユキグニアそろそろうごくぞー" priority="0">
+		<sinario title="イバラニア王国そろそろうごくぞー" priority="0">
 			<if name="NOW" value="SELECT_CONT_POST" />
  	        <if name="TURN" value="20" />
 			<if name="1ST" />
@@ -766,138 +766,139 @@
 				%a「そろそろ動き出そうかな…」
 			</message>
 		</sinario>
-		<sinario title="ユキグニアうごきだすぞー" priority="0">
+		<sinario title="イバラニア王国うごきだすぞー" priority="0">
  	        <if name="TURN" value="25" />
 		    <if name="NOW" value="SELECT_CONT_POST" />
 			<if name="1ST" />
 			<selection name="NT" value="0" />
 			<message>
 				%a「じゃぁそろそろ動き出そうかな」
-				ユキグニアはついに行動を開始した。
+				イバラニア王国はついに行動を開始した。
 			</message>
 		</sinario>
 		<!-- 国の節目のイベント。1回だけ起きる -->
-		<sinario title="ユキグニア はじめての仲間" milestone="true">
+		<sinario title="イバラニア王国 はじめての仲間" milestone="true">
 			<if name="PERSON_MIN" value="2" />
 			<message>
-				%a「仲間が来た%b！　かまくらを、ひとまわり大きくする%b」
-				みんな「あったかいお鍋もあるゆきー」
-				ナレーヌ「寒い国ほど、人のぬくもりが身にしみますね」
+				%a「おお、よく来た%b！　まあ、あがって干しいもでも食う%b」
+				みんな「よろしく頼むっぺ！」
+				ナレーヌ「お茶うけが次々に出てきますね。帰れなくなるやつです」
 			</message>
-			<sinario title="ユキグニア 最後の1人" milestone="true">
+			<sinario title="イバラニア王国 最後の1人" milestone="true">
 				<if name="PERSON_MAX" value="1" />
 				<message>
-					%a「かまくらに1人きり%b……。静か%b……」
-					%a「でも、春が来るまで、くじけない%b」
+					%a「残ったのは、自分だけ%b……」
+					%a「なあに、納豆といっしょ。ここからの粘りが勝負%b！」
 				</message>
 			</sinario>
 		</sinario>
-		<sinario title="ユキグニア 仲間が10人" milestone="true">
+		<sinario title="イバラニア王国 仲間が10人" milestone="true">
 			<if name="PERSON_MIN" value="10" />
 			<message>
-				%a「10人そろった%b。全員で雪だるまを作る%b！」
-				ナレーヌ「雪だるまも入れると、20人に見えます」
+				%a「10人もそろった%b。納豆を混ぜる手が足りる%b！」
+				みんな「ねばーっ、ねばーっ」
+				ナレーヌ「すごい粘りの国になりそうです」
 			</message>
 		</sinario>
-		<sinario title="ユキグニア 地域が2つ" milestone="true">
+		<sinario title="イバラニア王国 地域が2つ" milestone="true">
 			<if name="LOCATION_MIN" value="2" />
 			<message>
-				%a「となりの土地にも、雪がつもった%b」
-				ナレーヌ「この国が広がると、気温が下がるのでしょうか」
+				%a「畑が2つになった%b！　こっちはメロン、あっちはレンコン%b」
+				ナレーヌ「両方とも、おいしそうです」
 			</message>
 		</sinario>
-		<sinario title="ユキグニア 地域が5つ" milestone="true">
+		<sinario title="イバラニア王国 地域が5つ" milestone="true">
 			<if name="LOCATION_MIN" value="5" />
 			<message>
-				%a「5つの土地が銀世界になった%b。雪かきがたいへん%b」
-				みんな「えっさ、ほいさ、ゆきー」
+				%a「5つの土地がぜんぶ畑%b。ごじゃっぺ広い%b！」
+				ナレーヌ「『ごじゃっぺ』は、もとは『いいかげん』という意味らしいですよ」
 			</message>
 		</sinario>
-		<sinario title="ユキグニア 地域の半分" milestone="true">
+		<sinario title="イバラニア王国 地域の半分" milestone="true">
 			<if name="LOCATION_RATE" value="50" />
 			<message>
-				%a「世界の半分が冬になった%b。冬将軍のお通り%b！」
-				ナレーヌ「あとの半分のみなさん、コートの用意を」
+				%a「世界の半分を耕した%b！　もう半分も、ついでに耕す%b」
+				ナレーヌ「ついでで征服される側は、たまりませんね」
 			</message>
 		</sinario>
-		<sinario title="ユキグニア すべての地域" milestone="true">
+		<sinario title="イバラニア王国 すべての地域" milestone="true">
 			<if name="LOCATION_RATE" value="100" />
 			<message>
-				%a「世界じゅうが雪景色%b……。しんしんと、きれい%b」
-				みんな「ばんざーい、ゆきー！」
-				ナレーヌ「地球温暖化、解決です。……たぶん」
+				%a「世界じゅうが、うちの畑になった%b……！」
+				みんな「ばんざーい！　今夜は納豆祭りだっぺ！」
+				ナレーヌ「世界が1つに、ねばり強く、まとまりました」
 			</message>
 		</sinario>
-		<sinario title="ユキグニア じゃば娘が仲間に" milestone="true">
+		<sinario title="イバラニア王国 じゃば娘が仲間に" milestone="true">
 			<if name="MEMBER" value="じゃば娘" />
 			<message>
-				じゃば娘「じゃば……さ、さむいじゃば。仲間に入れてほしいじゃば」
-				%a「早くこたつに入る%b！　みかんもある%b」
-				じゃば娘「ここから、もう出ないじゃば」
+				じゃば娘「じゃばーん！　干しいもの匂いにつられて来たじゃば！」
+				%a「いい食べっぷり%b！　うちの子になれば食べ放題%b」
+				じゃば娘「なるじゃば！」
 			</message>
-			<sinario title="ユキグニア じゃば娘とのお別れ" milestone="true">
+			<sinario title="イバラニア王国 じゃば娘とのお別れ" milestone="true">
 				<if name="NO_MEMBER" value="じゃば娘" />
 				<message>
-					国民「こたつの1か所が、冷たいままゆきー……」
-					ナレーヌ「みかんの皮だけが残っています」
+					国民「干しいもが、あまってしまうっぺ……」
+					ナレーヌ「いつもの縁側に、座ぶとんが1枚、敷いたままです」
 				</message>
 			</sinario>
 		</sinario>
-		<sinario title="ユキグニア じゃば娘との日々" milestone="true">
+		<sinario title="イバラニア王国 じゃば娘との日々" milestone="true">
 			<if name="MEMBER_TURN" value="じゃば娘" />
 			<message>
-				じゃば娘「こたつを出て、雪合戦デビューしたじゃば！」
-				じゃば娘「じゃばっ！　……背中に雪を入れるのは反則じゃば！」
-				ナレーヌ「元気になって、なによりです」
+				じゃば娘「納豆を400回、混ぜられるようになったじゃば」
+				じゃば娘「……のびた糸に、からまったじゃばー！」
+				ナレーヌ「帽子まで、ねばねばです」
 			</message>
 		</sinario>
-		<sinario title="ユキグニア お金がない" milestone="true">
+		<sinario title="イバラニア王国 お金がない" milestone="true">
 			<if name="MONEY_MAX" value="0" />
 			<message>
-				%a「お金がこおりついた%b……。財布の中も猛吹雪%b」
-				ナレーヌ「今夜のお鍋は、雪を溶かしたお湯です」
+				%a「お金がすっからかん%b……。物々交換でたのむ%b」
+				ナレーヌ「メロン1玉で、おつりはレンコン3本だそうです」
 			</message>
 		</sinario>
-		<sinario title="ユキグニア お金持ち" milestone="true">
+		<sinario title="イバラニア王国 お金持ち" milestone="true">
 			<if name="MONEY_MIN" value="1000" />
 			<message>
-				%a「お金が雪のようにつもった%b！　暖炉をぜんぶ新しくする%b」
-				ナレーヌ「お札は燃やさないでくださいね」
+				%a「メロンが売れて、大もうけ%b！　納豆にうずらの卵をのせる%b！」
+				ナレーヌ「ぜいたくの方向が、つつましいですね」
 			</message>
 		</sinario>
-		<sinario title="ユキグニア きらわれた" milestone="true">
+		<sinario title="イバラニア王国 きらわれた" milestone="true">
 			<if name="LIKE_UNDER" value="0" />
 			<message>
-				%a「%eの視線が、吹雪より冷たい%b……」
-				ナレーヌ「北国の人が言うのですから、相当ですね」
+				%a「%eのやつら、うちを田舎あつかいした%b！　いじやける%b！」
+				ナレーヌ「『いじやける』は、腹が立つという意味です。伝わってきます」
 			</message>
 		</sinario>
-		<sinario title="ユキグニア 大の仲良し" milestone="true">
+		<sinario title="イバラニア王国 大の仲良し" milestone="true">
 			<if name="LIKE_OVER" value="100" />
 			<message>
-				%a「%eと、同じこたつで暖まる仲になった%b」
-				ナレーヌ「友情で、氷もとけそうです」
+				%a「%eとは、納豆の糸より切れない仲%b！」
+				ナレーヌ「ほめ言葉、ですよね？」
 			</message>
 		</sinario>
-		<sinario title="ユキグニア 領土がない" milestone="true">
+		<sinario title="イバラニア王国 領土がない" milestone="true">
 			<if name="LOCATION_MAX" value="0" />
 			<message>
-				%a「雪原を追い出された%b！　このままでは、溶けてしまう%b！」
-				ナレーヌ「冷やす場所を、大至急さがしてください」
+				%a「畑をぜんぶ取られた%b！　種イモしか残ってない%b！」
+				ナレーヌ「植える場所を、急いで取り戻しましょう」
 			</message>
 		</sinario>
-		<sinario title="ユキグニア よその国が全滅" milestone="true">
+		<sinario title="イバラニア王国 よその国が全滅" milestone="true">
 			<if name="CONTRY_MAX" value="4" />
 			<message>
-				%a「よその国が、雪にうもれて見えなくなった%b」
-				ナレーヌ「春になると、出てくるかもしれません」
+				%a「よその国が1つ、いなくなった%b。畑が荒れるから、見てきてやる%b」
+				ナレーヌ「親切なのか、侵略なのか」
 			</message>
 		</sinario>
-		<sinario title="ユキグニア 残り2国" milestone="true">
+		<sinario title="イバラニア王国 残り2国" milestone="true">
 			<if name="CONTRY_MAX" value="2" />
 			<message>
-				%a「残りは2国%b。最後の雪合戦をはじめる%b！」
-				ナレーヌ「雪玉に石を入れるのは禁止ですよ」
+				%a「残りは2国%b。いよいよ決着をつける%b！」
+				ナレーヌ「どちらも、一歩も引かない構えです」
 			</message>
 		</sinario>
 		<person title="ウィンター将軍" priority="0" img="img/002.webp" />

@@ -309,7 +309,7 @@ public class State {
 			// 行動処理本体
 			thinkingTime();
 			//
-			if (myContry.isPc() && (!skipTurnFlag)) {
+			if (myContry.isPc()) {
 				now = NOW.SELECT_CONT_WAIT_PRE;
 			} else {
 				this.targetLocationList.clear();
@@ -321,6 +321,12 @@ public class State {
 			// 表データの更新
 			view.updateTableValue();
 			now = NOW.SELECT_CONT_WAIT;
+			// 自動は、自分のターンが来たら止める。速さは次に自動にするときのために覚えておく
+			if (skipTurnFlag) {
+				skipTurnFlag = false;
+				autoSpeed = speedUpFlag;
+				speedUpFlag = 0;
+			}
 			// 前のターンで終了ボタンが連打されていても、このターンは飛ばさない
 			turnEndFlag = false;
 			// 状態表示
@@ -472,7 +478,7 @@ public class State {
 					speedUpFlag = 0;
 				} else if (type == ACTION_TYPE.EXTRNAL_TURNEND) {
 					this.skipTurnFlag = true;
-					speedUpFlag = Math.max(speedUpFlag,1);
+					speedUpFlag = Math.max(speedUpFlag,autoSpeed);
 				} else {
 					this.turnEndFlag = true;
 				}
@@ -535,6 +541,8 @@ public class State {
 		for (SelectionData data : SelectionData.DATA) {
 			names.add("selection:" + data.signature.name);
 		}
+		// 名前だけが変わった国は前の名前で計算し、前の版の保存も読めるようにする
+		names.replaceAll(name->name.replace("グンマー帝国","ウマーズ公国").replace("イバラニア王国","ユキグニア"));
 		return names.hashCode();
 	}
 	
@@ -1197,6 +1205,15 @@ public class State {
 				cont.getLike()[i] = rand.nextInt(80) + 20;
 			}
 		});
+		// 仲の悪い国どうしは、たがいに低い値から始める
+		for (EventContry contry : d.getContryList()) {
+			for (EventContry other : d.getContryList()) {
+				if (other.getTitle().equals(contry.getRival())) {
+					contry.getLike()[other.getContryNumber()] = rand.nextInt(10) + 1;
+					other.getLike()[contry.getContryNumber()] = rand.nextInt(10) + 1;
+				}
+			}
+		}
 	}
 	
 	/** 国家思考時間 */
@@ -1290,6 +1307,21 @@ public class State {
 			addMessage("%aはもう力尽きている。",null,null);
 			return;
 		}
+		// 足りないものがあるときは、休憩を選んだことにする
+		EventPerson.Shortage shortage = myPerson.getSelection() == null
+				? EventPerson.Shortage.NONE : myPerson.getShortage(myPerson.getSelection());
+		if (shortage != EventPerson.Shortage.NONE) {
+			String title = myPerson.getSelection().title;
+			addMessage(shortage == EventPerson.Shortage.MP
+					? "%aはMPが足りないので、「" + title + "」をやめて休憩する"
+					: "%aは治安が足りないので、「" + title + "」をやめて休憩する(治安"
+							+ myPerson.getLocation().getTecnic()
+							+ "/必要" + myPerson.getNeedTecnic() + ")");
+			myPerson.setSelection(SelectionData.getSignatureToSelectionData(SelectionData.SG.SL));
+			myPerson.setToLocation(null);
+			myPerson.setToContry(null);
+		}
+		//
 		// ↑までで行動決定
 		//
 		// 仮想敵国の設定。外交では、選んだ国を相手にする
@@ -1314,12 +1346,6 @@ public class State {
 		//
 		// mpの消費
 		int mp = myPerson.getMpChange(myPerson.getSelection());
-		if (!myPerson.hasEnoughMp(myPerson.getSelection())) {
-			// 自身のMPが０以下でも行動が増える方向のものは実行できる
-			addMessage("%aには行動するためのMPがなかった%b");
-			myPerson.setMp(myPerson.getMp() + 10); // 回復させてあげる
-			return;
-		}
 		//
 		if (enemyContry == null) {
 			addMessage("%aに敵はいなかった%b");// もう世界征服してまんがな
@@ -1442,8 +1468,13 @@ public class State {
 		}
 		//
 		// 生産フェーズ(増える)
+		// 戦闘で治安が下がって、足りなくなることもある
+		int needTecnic = myPerson.getNeedTecnic();
 		if ((myPerson.getSelection().move == 5)
-				&& (80 - myPerson.getStr() < myPerson.getLocation().getTecnic())) {
+				&& (myPerson.getLocation().getTecnic() < needTecnic)) {
+			addMessage("治安が低いので、仲間は増えなかった(治安"
+					+ myPerson.getLocation().getTecnic() + "/必要" + needTecnic + ")");
+		} else if (myPerson.getSelection().move == 5) {
 			// 治安が低いと仲間は増えません
 			List<EventPerson> friendList =
 					myPerson.getContry().getPersonList().stream()
@@ -1455,7 +1486,9 @@ public class State {
 					.forEach(friendList::add);
 			//
 			//
-			if (!friendList.isEmpty()) {
+			if (friendList.isEmpty()) {
+				addMessage("仲間にできる人が、もう残っていなかった");
+			} else {
 				EventPerson vsPerson = friendList.get(rand.nextInt(friendList.size()));
 				moveContry(vsPerson,myContry);
 				vsPerson.setEventTurn(turn + 3 + rand.nextInt(8));
@@ -1700,6 +1733,9 @@ public class State {
 	
 	/** スピードアップ */
 	private int speedUpFlag;
+	
+	/** 自動にしたときの速さ */
+	private int autoSpeed = 1;
 
 	/** スキップフラグ */
 	private boolean skipTurnFlag;

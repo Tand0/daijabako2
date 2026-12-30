@@ -136,6 +136,40 @@ public class EventPerson extends Event {
 		return Math.min(str, 5) + selection.mp;
 	}
 	
+	/** 行動に足りないもの */
+	public enum Shortage {
+		/** 足りている */
+		NONE,
+		/** MPが足りない */
+		MP,
+		/** いる地域の治安が足りない */
+		TECNIC
+	}
+	
+	/**
+	 * 行動に足りないものを調べる。足りないときは、行動の代わりに休憩する
+	 * @param selection 行動内容
+	 * @return 足りないもの
+	 */
+	public Shortage getShortage(SelectionData selection) {
+		if (!hasEnoughMp(selection)) {
+			return Shortage.MP;
+		}
+		if ((selection.signature == SelectionData.SG.AD) && (location != null)
+				&& (location.getTecnic() < getNeedTecnic())) {
+			return Shortage.TECNIC;
+		}
+		return Shortage.NONE;
+	}
+	
+	/**
+	 * 仲間を増やすために必要な治安。強い人ほど低くてよい
+	 * @return 治安
+	 */
+	public int getNeedTecnic() {
+		return 80 - str + 1;
+	}
+	
 	/**
 	 * 行動するためのMPがあるか？
 	 * MPが増える行動は、MPがなくても実行できる

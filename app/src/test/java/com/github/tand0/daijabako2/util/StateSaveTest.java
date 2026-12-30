@@ -195,6 +195,49 @@ public class StateSaveTest {
     }
 
     @Test
+    public void 仲の悪い国は友好度が低い状態から始まる() throws Exception {
+        State state = new State(null, load());
+        state.createMap();
+        List<EventContry> list = state.getData().getContryList();
+        for (EventContry a : list) {
+            for (EventContry b : list) {
+                boolean rival = a != b && Arrays.asList("グンマー帝国", "イバラニア王国")
+                        .containsAll(Arrays.asList(a.getTitle(), b.getTitle()));
+                int like = a.getLike()[b.getContryNumber()];
+                assertTrue(rival ? 1 <= like && like <= 10 : 20 <= like);
+            }
+        }
+    }
+
+    @Test
+    public void MPや治安が足りないときは休憩になる() throws Exception {
+        Player player = new Player(null);
+        player.play();
+        SelectionData add = SelectionData.getSignatureToSelectionData(SelectionData.SG.AD);
+        for (EventPerson.Shortage shortage : EventPerson.Shortage.values()) {
+            State state = prepare(player.middle);
+            EventPerson person = state.getData().getContryList().get(0).getPersonList().get(0);
+            person.setHp(10);
+            person.setMp(shortage == EventPerson.Shortage.MP ? 1 : 50);
+            person.getLocation().setTecnic(person.getNeedTecnic()
+                    - (shortage == EventPerson.Shortage.TECNIC ? 1 : 0));
+            person.setSelection(add);
+            person.setToLocation(null);
+            // 戦闘が起きないように、ほかの国の人を離す
+            state.getData().getContryList().stream().flatMap(c -> c.getArivePersonList().stream())
+                    .filter(p -> p != person && p.getLocation() == person.getLocation())
+                    .forEach(p -> p.setLocation(person.getLocation().getLocationSet().iterator().next()));
+            assertEquals(shortage, person.getShortage(add));
+            state.myPerson = person;
+            state.invokePerson();
+            boolean done = shortage == EventPerson.Shortage.NONE;
+            assertEquals(done ? SelectionData.SG.AD : SelectionData.SG.SL, person.getSelection().signature);
+            assertEquals(done ? 2 : 1, person.getContry().getArivePersonList().size());
+            assertEquals(done ? 10 : 70, person.getHp());
+        }
+    }
+
+    @Test
     public void じゃば娘はどの国の仲間にもなり_所属も保存される() throws Exception {
         Player player = new Player(null);
         player.play();

@@ -514,6 +514,20 @@ public class MainActivityTest {
             scenario.onActivity(a -> assertTrue(checked(a.getSupportFragmentManager()
                     .findFragmentByTag("PersonSheet").requireView()).startsWith(partner.getTitle())));
 
+            // 足りないものがある行動には、それが書いてある
+            SelectionData grow = SelectionData.getSignatureToSelectionData(SelectionData.SG.AD);
+            state[0].setSelection(person.get().person, grow);
+            waitForOrder(scenario, order -> order.people.get(0).selection == grow);
+            scenario.onActivity(a -> {
+                PersonData now = game(a).getScreen().getValue().order.people.get(0);
+                View view = a.getSupportFragmentManager().findFragmentByTag("PersonSheet").requireView();
+                boolean lack = now.technic < now.person.getNeedTecnic();
+                assertEquals(lack, ((TextView) view.findViewById(R.id.person_select)).getText().toString()
+                        .contains("(治安不足)"));
+                assertEquals(lack ? View.VISIBLE : View.GONE,
+                        view.findViewById(R.id.person_warning).getVisibility());
+            });
+
             // 休憩では移動しない。移動先も選べない
             state[0].setSelection(person.get().person, rest);
             state[0].setToLocation(person.get().person, next);
@@ -596,7 +610,8 @@ public class MainActivityTest {
     }
 
     @Test
-    public void 自動にすると触らなくても進む() {
+    public void 自動にすると次の自分のターンまで進んで止まる() {
+        boolean[] marked = new boolean[1];
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
             pressUntil(scenario, Screen.Phase.MY_TURN);
             scenario.onActivity(a -> {
@@ -604,28 +619,35 @@ public class MainActivityTest {
                 game(a).action(State.ACTION_TYPE.SPEED_UP);
                 game(a).action(State.ACTION_TYPE.SPEED_UP);
             });
-            // 何も押さずに、次のターンが終わって3ターン目に入る(先に決着がつくこともある)
+            scenario.onActivity(a -> {
+                // 自動の間は、ボタンに印が付く
+                game(a).getScreen().observe(a, screen -> marked[0] |= screen.auto
+                        && ((TextView) a.findViewById(R.id.auto)).getText().toString().startsWith("✓"));
+            });
+            // 何も押さずに、次の自分のターンまで進んで止まる(先に決着がつくこともある)
             AtomicReference<Boolean> done = new AtomicReference<>(false);
             for (int i = 0; i < 400 && !done.get(); i++) {
                 SystemClock.sleep(100);
                 scenario.onActivity(a -> {
                     Screen screen = game(a).getScreen().getValue();
-                    assertTrue(screen.auto || screen.phase == Screen.Phase.END);
-                    done.set(screen.title.startsWith("ターン3") || screen.phase == Screen.Phase.END);
+                    done.set((screen.phase == Screen.Phase.MY_TURN && screen.title.startsWith("ターン2"))
+                            || screen.phase == Screen.Phase.END);
                 });
             }
             assertTrue(done.get());
-
-            // 止めると、次の自分のターンで待つ
-            scenario.onActivity(a -> {
-                if (game(a).getScreen().getValue().phase != Screen.Phase.END) {
-                    a.findViewById(R.id.auto).performClick();
-                }
-            });
-            SystemClock.sleep(300);
+            assertTrue(marked[0]);
+            SystemClock.sleep(500);
             scenario.onActivity(a -> {
                 Screen screen = game(a).getScreen().getValue();
-                assertTrue(screen.phase == Screen.Phase.END || (!screen.auto && screen.speed == 0));
+                if (screen.phase != Screen.Phase.END) {
+                    assertEquals(Screen.Phase.MY_TURN, screen.phase);
+                    assertFalse(screen.auto);
+                    assertEquals(0, screen.speed);
+                    assertEquals("自動", ((TextView) a.findViewById(R.id.auto)).getText().toString());
+                    // だれかがいる地域には、人の名前がある
+                    assertTrue(screen.map.places.stream().allMatch(place ->
+                            (place.person != null) == (0 < place.friends + place.enemies)));
+                }
             });
         }
     }

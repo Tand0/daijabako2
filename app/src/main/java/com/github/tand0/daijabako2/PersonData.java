@@ -6,6 +6,7 @@ import com.github.tand0.daijabako2.util.EventPerson;
 import com.github.tand0.daijabako2.util.SelectionData;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /** 1人の人物の内容。ゲームのスレッドで作り、作ったあとは変わらない */
@@ -32,8 +33,8 @@ final class PersonData {
     final int contryNumber;
     /** 移動できる地域 */
     final List<EventLocation> nextLocations;
-    /** 決まっている行動をするためのMPがあるか */
-    final boolean enoughMp;
+    /** 行動ごとの、足りないもの。並びはSelectionData.DATAと同じ */
+    private final EventPerson.Shortage[] shortages = new EventPerson.Shortage[SelectionData.DATA.length];
 
     private PersonData(EventPerson person) {
         this.person = person;
@@ -52,7 +53,9 @@ final class PersonData {
         contryNumber = contry.getContryNumber();
         nextLocations = location == null
                 ? new ArrayList<>() : new ArrayList<>(location.getLocationSet());
-        enoughMp = selection == null || person.hasEnoughMp(selection);
+        for (int i = 0; i < shortages.length; i++) {
+            shortages[i] = person.getShortage(SelectionData.DATA[i]);
+        }
     }
 
     /** 人物の状態を写し取る。ゲームのスレッドから呼ぶこと */
@@ -62,6 +65,12 @@ final class PersonData {
             list.add(new PersonData(person));
         }
         return list;
+    }
+
+    /** 行動に足りないもの。足りないときは、代わりに休憩する */
+    EventPerson.Shortage getShortage(SelectionData target) {
+        int index = Arrays.asList(SelectionData.DATA).indexOf(target);
+        return index < 0 ? EventPerson.Shortage.NONE : shortages[index];
     }
 
     /** 外交の相手を選べるか */

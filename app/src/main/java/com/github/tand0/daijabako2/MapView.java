@@ -45,6 +45,9 @@ public class MapView extends View {
     private final Path clip = new Path();
     private final float density = getResources().getDisplayMetrics().density;
     private final float touchSlop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
+    /** マップに出す人物名の長さ */
+    private static final int MAX_NAME = 9;
+
     private final boolean[] options = new boolean[Option.values().length];
 
     private AssetImages images;
@@ -289,7 +292,8 @@ public class MapView extends View {
         for (int i = 0; i < map.places.size(); i++) {
             if (map.places.get(i).selected || isTarget(i)) {
                 indexes.add(0, i);
-            } else if (isOn(Option.ALL)) {
+            } else if (isOn(Option.ALL)
+                    || (isOn(Option.PERSON) && map.places.get(i).person != null)) {
                 indexes.add(i);
             }
         }
@@ -317,6 +321,15 @@ public class MapView extends View {
 
     private String labelOf(MapData.Place place) {
         List<String> parts = new ArrayList<>();
+        if (isOn(Option.PERSON) && place.person != null) {
+            String name = place.person.length() <= MAX_NAME
+                    ? place.person : place.person.substring(0, MAX_NAME) + "…";
+            parts.add(place.friends + place.enemies == 1
+                    ? name : getContext().getString(R.string.map_people, name));
+        }
+        if (!place.selected && !isOn(Option.ALL)) {
+            return String.join("", parts);
+        }
         if (isOn(Option.LOCATION)) {
             parts.add(place.title);
         }

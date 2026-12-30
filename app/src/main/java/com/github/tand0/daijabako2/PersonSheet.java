@@ -17,6 +17,7 @@ import androidx.annotation.Nullable;
 
 import com.github.tand0.daijabako2.util.EventContry;
 import com.github.tand0.daijabako2.util.EventLocation;
+import com.github.tand0.daijabako2.util.EventPerson;
 import com.github.tand0.daijabako2.util.SelectionData;
 import com.github.tand0.daijabako2.util.State;
 import com.google.android.material.button.MaterialButton;
@@ -60,7 +61,20 @@ public class PersonSheet extends MapSheet implements AdapterView.OnItemSelectedL
                 : data.toContry != null ? data.toContry.getTitle() : null;
         String text = target == null ? data.selection.title
                 : context.getString(R.string.person_move, data.selection.title, target);
-        return data.enoughMp ? text : context.getString(R.string.person_short_mp, text);
+        return withShortage(context, data, data.selection, text);
+    }
+
+    /** 足りないものがある行動には、それを書き添える */
+    private static String withShortage(Context context, PersonData data, SelectionData selection,
+                                       String text) {
+        switch (data.getShortage(selection)) {
+            case MP:
+                return context.getString(R.string.person_short_mp, text);
+            case TECNIC:
+                return context.getString(R.string.person_short_technic, text);
+            default:
+                return text;
+        }
     }
 
     @Override
@@ -104,9 +118,11 @@ public class PersonSheet extends MapSheet implements AdapterView.OnItemSelectedL
                 placeOf(requireContext(), data), data.technic, data.hp, data.mp, data.str));
         MaterialButton select = view.findViewById(R.id.person_select);
         select.setText(getString(R.string.person_select,
-                data.selection == null ? getString(R.string.person_no_action) : data.selection.title));
+                data.selection == null ? getString(R.string.person_no_action)
+                        : withShortage(requireContext(), data, data.selection, data.selection.title)));
         showChoices();
-        view.findViewById(R.id.person_warning).setVisibility(data.enoughMp ? View.GONE : View.VISIBLE);
+        view.findViewById(R.id.person_warning).setVisibility(
+                data.getShortage(data.selection) == EventPerson.Shortage.NONE ? View.GONE : View.VISIBLE);
     }
 
     private void setText(int viewId, String text) {
@@ -118,7 +134,8 @@ public class PersonSheet extends MapSheet implements AdapterView.OnItemSelectedL
         PopupMenu menu = new PopupMenu(requireContext(), anchor);
         for (int i = 0; i < SelectionData.DATA.length; i++) {
             SelectionData selection = SelectionData.DATA[i];
-            menu.getMenu().add(0, i, i, getString(R.string.person_cost, selection.title, selection.mp));
+            menu.getMenu().add(0, i, i, withShortage(requireContext(), target, selection,
+                    getString(R.string.person_cost, selection.title, selection.mp)));
         }
         menu.setOnMenuItemClickListener(item -> {
             game.sounds.play(Sounds.Kind.OK);
