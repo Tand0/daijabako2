@@ -39,7 +39,7 @@ Swing版の全ソースは、旧リポジトリの履歴(プロジェクトの�
 - 自分で動かさない国の行動は`Brain`が決める。行動に点数を付け、一番高いものを選ぶ。`State.LEVEL`(難しさ)は、こうして考える人の割合。残りの人は国の割合に従ってくじ引きで決める。
 - 難しさは「最初から」を選んだときだけ`MainActivity.chooseLevel`で選ぶ。
 - 同盟は`EventContry.getAlly`。結ぶ、終わる、裏切る条件は`State`の`makeAlly`、`checkAlly`、`breakAlly`。
-- 最後の1か所に追い込まれた国からは、ターンごとに1人去る(`State.leaveCornered`)。
+- 最後の1か所に追い込まれた国からは、10ターン目以降、ターンごとに1人去る(`State.leaveCornered`)。
 - 地域の特色は`data.xml`の`location`の`kind`。種類は`EventLocation.KIND`で、並びは`strings.xml`の`kinds`、`kind_marks`と同じ。
 - 画面に出す行動の予想は`State.getForecast`。戦闘などの計算式を変えたら、予想も合わせる。
 

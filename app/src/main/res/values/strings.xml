@@ -26,7 +26,7 @@
     <string name="order_applied">この割合で行動が決まっています</string>
     <string name="order_edited">まだ反映していません</string>
     <string name="order_zero">すべて0で反映すると、割合をおまかせで決めます</string>
-    <string name="order_hint">%1$s MP%2$+d %3$s</string>
+    <string name="order_hint">%1$s %2$s</string>
     <string name="order_result">%1$d%%\n%2$d人</string>
     <string name="order_minus">%1$sを減らす</string>
     <string name="order_plus">%1$sを増やす</string>
@@ -34,14 +34,14 @@
     <string name="plus">＋</string>
     <string name="order_apply">反映</string>
     <string name="order_close">閉じる</string>
-    <string name="order_note">人数は、今のターンにその行動をする人の数です。反映するたびに、割合に従って全員の行動を選び直します。\nMPが足りない人は休憩、敵国にいる人はたたかう、お金が少ないときは搾取になります。</string>
+    <string name="order_note">人数は、今のターンにその行動をする人の数です。反映するたびに、割合に従って全員の行動を選び直します。\nMPが足りない人は「はっする」、敵国にいる人はたたかう、お金が少ないときは「さくしゅ」になります。</string>
     <!-- 並びはSelectionData.DATAと同じ -->
     <string-array name="order_hints">
         <item>どこかへ移動する。</item>
-        <item>自国内を守りに動く。</item>
+        <item>自国内を守りに動き、治安を上げる。</item>
         <item>他国の地域を攻める。</item>
         <item>敵のいない地域へ移る。</item>
-        <item>人を増やし、治安を上げる。</item>
+        <item>治安を使って、人を増やす。</item>
         <item>お金を集める。</item>
         <item>他国にお金を求める。</item>
         <item>他国と仲良くなる。</item>
@@ -66,8 +66,8 @@
     <string name="person_partner_like">%1$s(相手からの友好度 %2$d→%3$d)</string>
     <string name="place_country">%1$s(%2$s)</string>
     <string name="person_stay">移動しない</string>
-    <string name="person_cost">%1$s MP%2$+d %3$s</string>
-    <string name="person_warning">足りないままだと、代わりに休憩します</string>
+    <string name="person_cost">%1$s %2$s</string>
+    <string name="person_warning">足りないままだと、代わりに「はっする」になります</string>
     <string name="person_note">選ぶとすぐに決まります。「行動」の画面で「反映」を押すと、全員の行動が選び直されます。</string>
     <string name="person_back">戻る</string>
     <string name="auto_off">自動</string>
@@ -127,7 +127,7 @@
         <item>砦: 守りが固い</item>
         <item>豊かな土地: お金が多い</item>
         <item>都: 仲間が増えやすい</item>
-        <item>森: 休憩でよく回復</item>
+        <item>森: はっするでよく回復</item>
     </string-array>
     <string-array name="kind_marks">
         <item />
@@ -140,6 +140,9 @@
     <string name="place_ally">%1$s(同盟国 %2$s)</string>
     <string name="country_ally">%1$s【同盟国】</string>
     <string name="table_ally">%1$s【%2$sと同盟】</string>
+    <string name="mp_change">MP%1$+d</string>
+    <string name="money_change">お金%1$+d</string>
+    <string name="money_range">お金%1$+d〜%2$+d</string>
     <string name="technic_change">治安%1$+d</string>
     <string name="technic_range">治安%1$+d〜%2$+d</string>
     <string name="forecast">予想: %1$s</string>

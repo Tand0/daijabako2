@@ -402,7 +402,8 @@ public class State {
 		case END_GAME_OVER:
 		case END_ONE: // ここでイベントを引っ掛ける
 			this.now = NOW.END;
-			break;
+			// 次の操作を待たずに、続けて決着の画面を出す
+			// fall through
 		case END:
 			// 表データの更新
 			view.updateTableValue();
@@ -1338,12 +1339,12 @@ public class State {
 		if (shortage != EventPerson.Shortage.NONE) {
 			String title = myPerson.getSelection().title;
 			addMessage(shortage == EventPerson.Shortage.MP
-					? "%aはMPが足りないので、「" + title + "」をやめて休憩する"
-					: "%aは治安が足りないので、「" + title + "」をやめて休憩する(治安"
+					? "%aはMPが足りないので、「" + title + "」をやめて「はっする」"
+					: "%aは治安が足りないので、「" + title + "」をやめて「はっする」(治安"
 							+ myPerson.getLocation().getTecnic()
 							+ "/必要" + myPerson.getNeedTecnic() + ")");
 			if (shortage == EventPerson.Shortage.TECNIC) {
-				addMessage("%aは休憩がてら見回りをした。" + myPerson.getLocation() + "の治安が上がった");
+				addMessage("%aははっするしながら見回りをした。" + myPerson.getLocation() + "の治安が上がった");
 				myPerson.getLocation().setTecnic(myPerson.getLocation().getTecnic() + PATROL_TECNIC);
 			}
 			myPerson.setSelection(SelectionData.getSignatureToSelectionData(SelectionData.SG.SL));
@@ -1401,6 +1402,9 @@ public class State {
 			tekiTekiYukou = this.myPerson.getSelection().tekiTekiYukouB;
 			tec = this.myPerson.getSelection().tecB;
 			money = this.myPerson.getSelection().moneyB;
+		}
+		if (shortage == EventPerson.Shortage.TECNIC) {
+			tec = 0; // 見回りで上がった分だけにする
 		}
 		// お金があるかチェック
 		if ((myContry.getMoney() <= 0) && (money < 0)) {
@@ -1681,9 +1685,10 @@ public class State {
 	/** ターンの始めに、最後の1か所に追い込まれた国から1人ずつ去る。最後の1人は残る */
 	void leaveCornered() {
 		for (EventContry contry : d.getContryList()) {
+			// 序盤に人が減りすぎないように、始めのうちは記録だけする
 			contry.expanded |= 2 <= contry.getLocationSet().size();
 			List<EventPerson> people = contry.getArivePersonList();
-			if (isCornered(contry) && (1 < people.size())) {
+			if ((LEAVE_TURN <= turn) && isCornered(contry) && (1 < people.size())) {
 				EventPerson person = people.get(rand.nextInt(people.size()));
 				person.setHp(-1);
 				addMessage(Message.TYPE.NAL,"ナレーヌ「" + contry.getTitle() + "は最後の1か所に追い込まれ、"
@@ -1727,6 +1732,8 @@ public class State {
 		boolean candidate = !getFriendCandidates(contry).isEmpty();
 		int[] min = new int[SelectionData.DATA.length];
 		int[] max = new int[SelectionData.DATA.length];
+		int[] moneyMin = new int[SelectionData.DATA.length];
+		int[] moneyMax = new int[SelectionData.DATA.length];
 		for (int i = 0 ; i < min.length ; i++) {
 			SelectionData data = SelectionData.DATA[i];
 			List<EventContry> partners = new ArrayList<EventContry>();
@@ -1751,7 +1758,11 @@ public class State {
 				extra = candidate ? -GROW_TECNIC : 0;
 			}
 			for (int j = 0 ; j < partners.size() ; j++) {
-				int tec = extra + (0 < partners.get(j).getLike()[number] ? data.tecA : data.tecB);
+				boolean friendly = 0 < partners.get(j).getLike()[number];
+				int tec = extra + (friendly ? data.tecA : data.tecB);
+				int money = friendly ? data.moneyA : data.moneyB;
+				moneyMin[i] = j == 0 ? money : Math.min(moneyMin[i],money);
+				moneyMax[i] = j == 0 ? money : Math.max(moneyMax[i],money);
 				min[i] = j == 0 ? tec : Math.min(min[i],tec);
 				max[i] = j == 0 ? tec : Math.max(max[i],tec);
 			}
@@ -1789,7 +1800,7 @@ public class State {
 				likes[other.getContryNumber()] = like + (0 < like ? now.yuukouA : now.yuukouB);
 			}
 		}
-		return new Forecast(min,max,candidate && (person.getShortage(
+		return new Forecast(min,max,moneyMin,moneyMax,candidate && (person.getShortage(
 				SelectionData.getSignatureToSelectionData(SelectionData.SG.AD)) == EventPerson.Shortage.NONE),
 				foe,damage,guarded,capture,betrayed,likes);
 	}
@@ -1967,7 +1978,7 @@ public class State {
 	private boolean turnEndFlag;
 	
 	/** 全体のターン番号 */
-	private int turn;
+	int turn;
 	
 	/** 国のターン番号 */
 	private final List<EventContry> contryMoveList;
@@ -2016,6 +2027,9 @@ public class State {
 	
 	/** 仲間を増やしたときに下がる治安 */
 	private static final int GROW_TECNIC = 40;
+	
+	/** 追い込まれた国から人が去り始めるターン */
+	static final int LEAVE_TURN = 10;
 	
 	/** 同盟を結ぶ友好度 */
 	private static final int ALLY_LIKE = 100;

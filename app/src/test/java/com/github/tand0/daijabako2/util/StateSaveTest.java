@@ -14,6 +14,7 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
@@ -22,6 +23,8 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /** 途中経過の保存と読み込みのテスト */
@@ -344,6 +347,7 @@ public class StateSaveTest {
         mine.getPersonList().subList(0, 3).forEach(person -> person.setHp(100));
         EventLocation home = mine.getLocationSet().iterator().next();
 
+        state.turn = State.LEAVE_TURN;
         // 始めから1か所の国は減らない
         state.leaveCornered();
         assertEquals(3, mine.getArivePersonList().size());
@@ -356,6 +360,11 @@ public class StateSaveTest {
         State copy = new State(null, load());
         restore(copy, save(state));
         assertTrue(copy.getData().getContryList().get(0).expanded);
+        // 10ターン目になるまでは去らない
+        state.turn = State.LEAVE_TURN - 1;
+        state.leaveCornered();
+        assertEquals(3, mine.getArivePersonList().size());
+        state.turn = State.LEAVE_TURN;
         for (int left : new int[]{2, 1, 1}) {
             state.leaveCornered();
             assertEquals(left, mine.getArivePersonList().size());
@@ -371,6 +380,78 @@ public class StateSaveTest {
         other.getLocationSet().remove(home);
         state.leaveCornered();
         assertEquals(2, mine.getArivePersonList().size());
+    }
+
+    @Test
+    public void お金と治安の予想は_実際の増減と合う() throws Exception {
+        Player player = new Player(null);
+        player.play();
+        for (SelectionData data : SelectionData.DATA) {
+            for (int like : new int[]{50, -50}) {
+                if (data.move != 0) {
+                    continue; // 移動や仲間を増やす行動は、場所や人によって変わる
+                }
+                State state = faceOff(player.middle);
+                EventContry mine = state.getData().getContryList().get(0);
+                state.getData().getContryList().forEach(contry -> Arrays.fill(contry.getLike(), like));
+                state.myPerson.setSelection(data);
+                state.myPerson.setToLocation(null);
+                state.myPerson.getLocation().setTecnic(50);
+                state.myPerson.setToContry(data.isDiplomacy() ? state.getData().getContryList().get(1) : null);
+                Forecast forecast = state.getForecast(state.myPerson);
+                assertEquals(forecast.getMoneyMin(data), forecast.getMoneyMax(data));
+                state.invokePerson();
+                assertEquals(data.title, 100 + forecast.getMoneyMin(data), mine.getMoney());
+                assertEquals(data.title, 50 + forecast.getTecnicMin(data),
+                        state.myPerson.getLocation().getTecnic());
+            }
+        }
+        SelectionData[] all = SelectionData.DATA;
+        assertArrayEquals(new int[]{0, 40, 0, 0, 10, -1, 20, 15, -1, -1},
+                Arrays.stream(all).mapToInt(data -> data.tecA).toArray());
+        assertArrayEquals(new int[]{0, 40, 0, 0, 12, -1, -1, 5, -1, -1},
+                Arrays.stream(all).mapToInt(data -> data.tecB).toArray());
+        assertArrayEquals(new int[]{-20, -10, -40, -5, -10, 15, 30, -10, -1, 0},
+                Arrays.stream(all).mapToInt(data -> data.moneyA).toArray());
+        assertArrayEquals(new int[]{-20, -10, -40, -5, -10, 20, -1, -10, -1, 0},
+                Arrays.stream(all).mapToInt(data -> data.moneyB).toArray());
+    }
+
+    @Test
+    public void 自動のままでも決着の画面まで進む() throws Exception {
+        Player player = new Player(null);
+        player.play();
+        CountDownLatch end = new CountDownLatch(1);
+        State[] state = new State[1];
+        GameView view = (GameView) Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{GameView.class}, (proxy, method, args) -> {
+                    if (method.getName().equals("showBase") && state[0].getNow() == State.NOW.END) {
+                        end.countDown();
+                    }
+                    return null;
+                });
+        state[0] = new State(view, load());
+        restore(state[0], player.middle);
+        // 1国目が天下を統一した状態にする
+        List<EventContry> list = state[0].getData().getContryList();
+        list.forEach(contry -> contry.getLocationSet().clear());
+        state[0].getData().getLocationSet().forEach(list.get(0)::addLocation);
+        for (int i = 0; i < 3; i++) {
+            state[0].action(State.ACTION_TYPE.SPEED_UP);
+        }
+        state[0].action(State.ACTION_TYPE.EXTRNAL_TURNEND);
+        Thread thread = new Thread(state[0]::run);
+        thread.start();
+        // 自分の番で止まったら、ターンを終えて自動に戻す
+        boolean done = false;
+        for (int i = 0; i < 60 && !done; i++) {
+            done = end.await(500, TimeUnit.MILLISECONDS);
+            if (state[0].getNow() == State.NOW.SELECT_CONT_WAIT) {
+                state[0].action(State.ACTION_TYPE.EXTRNAL_TURNEND);
+            }
+        }
+        thread.interrupt();
+        assertTrue("決着の画面が出ない: " + state[0].getNow(), done);
     }
 
     @Test

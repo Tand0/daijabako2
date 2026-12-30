@@ -176,10 +176,12 @@ public class PersonSheet extends MapSheet implements AdapterView.OnItemSelectedL
         for (int i = 0; i < SelectionData.DATA.length; i++) {
             SelectionData selection = SelectionData.DATA[i];
             menu.getMenu().add(0, i, i, withShortage(requireContext(), target, selection,
-                    getString(R.string.person_cost, selection.title, selection.mp,
-                            PersonData.technicText(requireContext(),
+                    getString(R.string.person_cost, selection.title,
+                            PersonData.costText(requireContext(), selection,
+                                    target.forecast.getMoneyMin(selection),
+                                    target.forecast.getMoneyMax(selection),
                                     target.forecast.getTecnicMin(selection),
-                                    target.forecast.getTecnicMax(selection))).trim()));
+                                    target.forecast.getTecnicMax(selection)))));
         }
         menu.setOnMenuItemClickListener(item -> {
             game.sounds.play(Sounds.Kind.OK);

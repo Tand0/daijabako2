@@ -102,12 +102,15 @@ public class OrderSheet extends TurnSheet {
             ((TextView) row.findViewById(R.id.order_rate)).setText(String.valueOf(now[i]));
             ((TextView) row.findViewById(R.id.order_result)).setText(getString(R.string.order_result,
                     sum == 0 ? 0 : Math.round(now[i] * 100f / sum), order.getMembers(i)));
-            // 治安の増減は、人や相手の国によって違うので、仲間全員の範囲で出す
+            // お金と治安の増減は、人や相手の国によって違うので、仲間全員の範囲で出す
             SelectionData data = SelectionData.DATA[i];
             int min = order.people.stream().mapToInt(p -> p.forecast.getTecnicMin(data)).min().orElse(0);
             int max = order.people.stream().mapToInt(p -> p.forecast.getTecnicMax(data)).max().orElse(0);
             ((TextView) row.findViewById(R.id.order_hint)).setText(getString(R.string.order_hint,
-                    hints[i], data.mp, PersonData.technicText(requireContext(), min, max)).trim());
+                    hints[i], PersonData.costText(requireContext(), data,
+                            order.people.stream().mapToInt(p -> p.forecast.getMoneyMin(data)).min().orElse(0),
+                            order.people.stream().mapToInt(p -> p.forecast.getMoneyMax(data)).max().orElse(0),
+                            min, max)));
             row.findViewById(R.id.order_minus).setEnabled(0 < now[i]);
             row.findViewById(R.id.order_plus).setEnabled(now[i] < MAX_RATE);
         }

@@ -13,6 +13,12 @@ public final class Forecast {
 	/** 行動ごとの、治安の増減の最大 */
 	private final int[] tecnicMax;
 	
+	/** 行動ごとの、お金の増減の最小 */
+	private final int[] moneyMin;
+	
+	/** 行動ごとの、お金の増減の最大 */
+	private final int[] moneyMax;
+	
 	/** 「ふえる」で仲間が増えるか */
 	public final boolean canGrow;
 	
@@ -40,10 +46,12 @@ public final class Forecast {
 	/** 外交のあとの、国ごとの自国への友好度。並びは国の番号と同じ。外交でなければnull */
 	private final int[] likes;
 	
-	Forecast(int[] tecnicMin,int[] tecnicMax,boolean canGrow,EventPerson foe,int[] damage,
+	Forecast(int[] tecnicMin,int[] tecnicMax,int[] moneyMin,int[] moneyMax,boolean canGrow,EventPerson foe,int[] damage,
 			boolean guarded,String capture,String betrayed,int[] likes) {
 		this.tecnicMin = tecnicMin;
 		this.tecnicMax = tecnicMax;
+		this.moneyMin = moneyMin;
+		this.moneyMax = moneyMax;
 		this.canGrow = canGrow;
 		this.foeName = foe == null ? null : foe.getTitle();
 		this.foeHp = foe == null ? 0 : foe.getHp();
@@ -71,6 +79,24 @@ public final class Forecast {
 	 */
 	public int getTecnicMax(SelectionData selection) {
 		return tecnicMax[Arrays.asList(SelectionData.DATA).indexOf(selection)];
+	}
+	
+	/**
+	 * お金の増減の最小
+	 * @param selection 行動内容
+	 * @return 増減
+	 */
+	public int getMoneyMin(SelectionData selection) {
+		return moneyMin[Arrays.asList(SelectionData.DATA).indexOf(selection)];
+	}
+	
+	/**
+	 * お金の増減の最大
+	 * @param selection 行動内容
+	 * @return 増減
+	 */
+	public int getMoneyMax(SelectionData selection) {
+		return moneyMax[Arrays.asList(SelectionData.DATA).indexOf(selection)];
 	}
 	
 	/**

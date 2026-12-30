@@ -263,6 +263,9 @@ final class Brain {
 				wantTecnic = person.hasEnoughMp(SelectionData.getSignatureToSelectionData(SelectionData.SG.AD));
 			}
 		}
+		if (wantTecnic && person.hasEnoughMp(SelectionData.getSignatureToSelectionData(SelectionData.SG.HK))) {
+			add(SelectionData.SG.HK,null,null,50); // 守りを固めて治安を上げる
+		}
 		double poor = budget < 60 ? 38 : budget < 150 ? 18 : 0;
 		if (person.hasEnoughMp(SelectionData.getSignatureToSelectionData(SelectionData.SG.HM))) {
 			add(SelectionData.SG.HM,null,null,12 + poor);
@@ -282,10 +285,10 @@ final class Brain {
 					&& (100 < sum) && (2 < state.countContry()) ? 14 : 0;
 			friend += (contry == mine.getAlly()) && (sum < 140) ? 25 : 0;
 			// もう十分に仲が良ければ、続けても得るものは少ない
-			add(SelectionData.SG.HN,null,contry,(like < 150 ? 16 : 0) + friend + (0 < like ? (wantTecnic ? 24 : 0) + poor / 3 : 0));
+			add(SelectionData.SG.HN,null,contry,(like < 150 ? 16 : 0) + friend + (0 < like && wantTecnic ? 24 : 0));
 			if (rival) {
 				add(SelectionData.SG.SB,null,contry,0 < like ? 14 + poor + (wantTecnic ? 26 : 0) - friend / 2 : 0);
-				add(SelectionData.SG.HG,null,contry,0 < like ? 12 + poor * 0.7 + (wantTecnic ? 12 : 0) : 0);
+				add(SelectionData.SG.HG,null,contry,8);
 			}
 		}
 	}

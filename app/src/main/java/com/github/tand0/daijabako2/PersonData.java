@@ -80,6 +80,20 @@ final class PersonData {
         return index < 0 ? EventPerson.Shortage.NONE : shortages[index];
     }
 
+    /** 行動に書き添える、MPとお金と治安の増減 */
+    static String costText(Context context, SelectionData selection, int moneyMin, int moneyMax,
+                           int technicMin, int technicMax) {
+        List<String> texts = new ArrayList<>();
+        texts.add(context.getString(R.string.mp_change, selection.mp));
+        if (moneyMin != moneyMax) {
+            texts.add(context.getString(R.string.money_range, moneyMin, moneyMax));
+        } else if (moneyMin != 0) {
+            texts.add(context.getString(R.string.money_change, moneyMin));
+        }
+        texts.add(technicText(context, technicMin, technicMax));
+        return String.join(" ", texts).trim();
+    }
+
     /** 治安の増減を表す。増減しないときは空 */
     static String technicText(Context context, int min, int max) {
         return min == max ? (min == 0 ? "" : context.getString(R.string.technic_change, min))
