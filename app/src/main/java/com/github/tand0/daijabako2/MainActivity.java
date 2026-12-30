@@ -2,6 +2,7 @@ package com.github.tand0.daijabako2;
 
 import android.content.res.Configuration;
 import android.graphics.Typeface;
+import android.media.AudioManager;
 import android.os.Bundle;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
@@ -90,6 +91,15 @@ public class MainActivity extends AppCompatActivity {
         peopleButton.setOnClickListener(v -> new PeopleSheet().open(getSupportFragmentManager()));
         findViewById(R.id.start_continue).setOnClickListener(v -> game.continueGame());
         findViewById(R.id.start_new).setOnClickListener(v -> confirmNewGame());
+        MaterialButton soundButton = findViewById(R.id.sound);
+        soundButton.setVisibility(game.bgm.isAvailable() ? View.VISIBLE : View.GONE);
+        soundButton.setText(game.bgm.isEnabled() ? R.string.sound_on : R.string.sound_off);
+        soundButton.setOnClickListener(v -> {
+            game.bgm.setEnabled(!game.bgm.isEnabled());
+            soundButton.setText(game.bgm.isEnabled() ? R.string.sound_on : R.string.sound_off);
+        });
+        // 音量ボタンで、いつも音楽の大きさが変わるようにする
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
         setUpMap();
         game.getScreen().observe(this, this::show);
     }

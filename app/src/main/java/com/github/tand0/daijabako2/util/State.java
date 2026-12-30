@@ -4,6 +4,7 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.LinkedList;
@@ -134,6 +135,7 @@ public class State {
 	public State(GameView view,XMLData data) {
 		this.view = view;
 		this.d = data;
+		this.allLocationList = new ArrayList<EventLocation>(data.getLocationSet());
 		this.targetLocationList = new ArrayList<EventLocation>();
 		this.personMoveList =  new ArrayList<EventPerson>();
 		this.contryMoveList = new ArrayList<EventContry>();
@@ -516,7 +518,7 @@ public class State {
 			names.add("contry:" + contry.getTitle());
 			contry.getPersonList().forEach(person->names.add("person:" + person.getTitle()));
 		}
-		d.getLocationSet().forEach(location->names.add("location:" + location.getTitle()));
+		allLocationList.forEach(location->names.add("location:" + location.getTitle()));
 		d.getSinarioList().forEach(sinario->names.add("sinario:" + sinario.getTitle()));
 		for (SelectionData data : SelectionData.DATA) {
 			names.add("selection:" + data.signature.name);
@@ -531,6 +533,7 @@ public class State {
 	 * @throws IOException 書き出せない場合
 	 */
 	public void save(DataOutputStream out) throws IOException {
+		writeIndexes(out,allLocationList,d.getLocationSet());
 		List<EventLocation> locations = new ArrayList<EventLocation>(d.getLocationSet());
 		List<EventPerson> persons = getAllPersonList();
 		//
@@ -592,6 +595,7 @@ public class State {
 	}
 	
 	private void restoreAll(DataInputStream in) throws IOException {
+		readIndexes(in,allLocationList,d.getLocationSet());
 		List<EventLocation> locations = new ArrayList<EventLocation>(d.getLocationSet());
 		List<EventPerson> persons = getAllPersonList();
 		//
@@ -955,10 +959,29 @@ public class State {
 	
 	/** 初期マップの生成 */
 	protected void createMap() {
-		d.getLocationSet().forEach(a->{
-			a.setX(rand.nextInt(GameConst.WINDOW_MAP_X -6)+3);
-			a.setY(rand.nextInt(GameConst.WINDOW_MAP_Y-6)+3);
-		});
+		// 今回のマップに置く地域を選ぶ
+		List<EventLocation> selectList = new ArrayList<EventLocation>(allLocationList);
+		Collections.shuffle(selectList,rand);
+		d.getLocationSet().clear();
+		d.getLocationSet().addAll(
+				selectList.subList(0,Math.min(GameConst.LOCATION_COUNT,selectList.size())));
+		//
+		// 近づきすぎないように置く。場所が見つからなければ、少しずつ間隔を狭める
+		List<EventLocation> putList = new ArrayList<EventLocation>();
+		double space = 28;
+		for (EventLocation location : d.getLocationSet()) {
+			boolean near;
+			do {
+				location.setX(rand.nextInt(GameConst.WINDOW_MAP_X - MAP_MARGIN * 2) + MAP_MARGIN);
+				location.setY(rand.nextInt(GameConst.WINDOW_MAP_Y - MAP_MARGIN * 2) + MAP_MARGIN);
+				near = false;
+				for (EventLocation other : putList) {
+					near |= location.getRange(other) < space;
+				}
+				space -= near ? 0.02 : 0;
+			} while (near);
+			putList.add(location);
+		}
 		//
 		// 必ず地域を接続する
 		Set<EventLocation> toEventList = new TreeSet<EventLocation>();
@@ -1525,8 +1548,14 @@ public class State {
 	/** スキップフラグ */
 	private boolean skipTurnFlag;
 	
+	/** data.xmlにあるすべての地域。マップに置くのは、この中から選んだもの */
+	private final List<EventLocation> allLocationList;
+	
 	/** ビッグイベント開始フラグ */
 	private boolean bigEvent;
+	
+	/** 地域を置かない、マップの端の幅 */
+	private static final int MAP_MARGIN = 10;
 	
 	/** 途中経過から始めたか */
 	private boolean restored;

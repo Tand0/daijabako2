@@ -104,4 +104,6 @@
     <string name="start_new">最初から</string>
     <string name="new_game_message">最初から始めますか?\n新しいゲームの1ターン目が始まると、前の続きは消えます。</string>
     <string name="new_game_cancel">やめる</string>
+    <string name="sound_on">音楽: あり</string>
+    <string name="sound_off">音楽: なし</string>
 </resources>

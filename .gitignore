@@ -13,3 +13,11 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# 公開用の署名の鍵とパスワード
+/keystore.properties
+*.jks
+*.keystore
+
+# 音楽のファイル(公開リポジトリには置かない。入手先はREADMEを参照)
+/app/src/main/assets/bgm/

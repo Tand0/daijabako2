@@ -23,6 +23,14 @@ Swing版の全ソースは、旧リポジトリの履歴(プロジェクトの�
 
 `State.run()`は無限ループなので、UIスレッドとは別のスレッドで動かす。
 
+## マップ
+- 地域は`data.xml`の39か所から、新しいゲームごとに`GameConst.LOCATION_COUNT`(20)か所を選ぶ(`State.createMap`)。
+- 地形は`MapTerrain`が多角形(ボロノイ図)で作る。地域のある場所は必ず陸にする。
+
+## 音楽
+- 曲のファイルは公開リポジトリに入れない。`app/src/main/assets/bgm/`(`.gitignore`済み)に置く。曲名と入手先は`README.md`。
+- 鳴らすのは`Bgm`。場面に合う曲は`GameViewModel`の`chooseMusic`が選ぶ。ファイルがなければ鳴らさない。
+
 ## 画像
 - 旧画像は使わない。特に旧「なるみや」(現「ナレーヌ」)の画像(`nal.png`、`nal.jpg`)はGPL対象外なので入れない。
 - (済)NovelAIで全画像とアプリアイコンを作り直し、`app/src/main/assets/img/`に置いた。プロンプトは`docs/novelai-prompts.md`。

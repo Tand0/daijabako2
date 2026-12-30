@@ -32,7 +32,7 @@ public class GameViewModel extends AndroidViewModel {
 
     private static final int MAX_LINES = 50;
     /** 保存する内容の並びを変えたら増やす */
-    private static final int SAVE_VERSION = 1;
+    private static final int SAVE_VERSION = 2;
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final MutableLiveData<Screen> screen = new MutableLiveData<>(Screen.LOADING);
@@ -40,10 +40,13 @@ public class GameViewModel extends AndroidViewModel {
     private Session session;
     /** 画面どうしで使い回す画像 */
     final AssetImages images;
+    /** 音楽。画面が作り直されても鳴り続ける */
+    final Bgm bgm;
 
     public GameViewModel(@NonNull Application application) {
         super(application);
         images = new AssetImages(application);
+        bgm = new Bgm(application);
         saveFile = new SaveFile(application);
         restart();
     }
@@ -76,6 +79,7 @@ public class GameViewModel extends AndroidViewModel {
 
     /** 画面が裏に回ったら、進行を止めて保存する */
     void pause() {
+        bgm.setVisible(false);
         if (getState() != null) {
             getState().setPaused(true, session::save);
         }
@@ -83,6 +87,7 @@ public class GameViewModel extends AndroidViewModel {
 
     /** 画面が戻ったら、進行を再開する */
     void resume() {
+        bgm.setVisible(true);
         if (getState() != null) {
             getState().setPaused(false, () -> { });
         }
@@ -98,6 +103,7 @@ public class GameViewModel extends AndroidViewModel {
 
     @Override
     protected void onCleared() {
+        bgm.release();
         stop();
     }
 
@@ -262,7 +268,23 @@ public class GameViewModel extends AndroidViewModel {
         public void showBase(boolean bigEvent, boolean showTable, boolean showSelect) {
             saveIfNeeded();
             Screen next = createScreen();
-            onUi(() -> screen.setValue(next));
+            Bgm.Track music = chooseMusic();
+            onUi(() -> {
+                screen.setValue(next);
+                bgm.play(music);
+            });
+        }
+
+        private Bgm.Track chooseMusic() {
+            String now = game.getNow().name();
+            if (now.startsWith("END")) {
+                boolean alive = game.getData().getContryList().stream()
+                        .anyMatch(country -> country.isPc() && !country.getLocationSet().isEmpty());
+                return alive ? Bgm.Track.WIN : Bgm.Track.LOSE;
+            } else if (now.startsWith("MOVE")) {
+                return Bgm.Track.MOVE;
+            }
+            return game.getTurn() == 0 ? Bgm.Track.TITLE : Bgm.Track.TURN;
         }
 
         @Override
@@ -272,7 +294,7 @@ public class GameViewModel extends AndroidViewModel {
 
         @Override
         public void changeMap() {
-            mapTerrain.change();
+            mapTerrain.change(game.getData().getLocationSet());
             createTerrain();
         }
 

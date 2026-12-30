@@ -47,6 +47,36 @@ Android Studioでこのフォルダーを開くか、次のコマンドを実行
 
 対応OSはAndroid 8.0(API 26)以降です。
 
+### 公開用ファイル(AAB)
+
+```
+./gradlew :app:bundleRelease
+```
+
+`app/build/outputs/bundle/release/app-release.aab`ができます。署名するには、プロジェクトの直下に`keystore.properties`を作り、自分の鍵を指定します。鍵とこのファイルはコミットしないでください(`.gitignore`に入れてあります)。
+
+```
+storeFile=鍵ファイルの場所(区切りは / )
+storePassword=...
+keyAlias=...
+keyPassword=...
+```
+
+## 音楽について
+
+音楽のファイルは、このリポジトリには入れていません。なくてもビルドでき、その場合は音楽が鳴らないだけです。
+鳴らすには、次の曲をダウンロードし、`app/src/main/assets/bgm/`に下のファイル名で置いてからビルドします。
+
+| 場面 | ファイル名 | 曲と入手先 | 元のファイル |
+|---|---|---|---|
+| タイトル | `title.mp3` | [Medieval: The Bard's Tale](https://opengameart.org/content/medieval-the-bards-tale) | `The_Bards_Tale.mp3` |
+| 行動を決める | `turn.mp3` | [Medieval: The Old Tower Inn](https://opengameart.org/content/medieval-the-old-tower-inn) | `The_Old_Tower_Inn.mp3` |
+| 移動と戦闘 | `move.mp3` | [Medieval: Battle](https://opengameart.org/content/medieval-battle) | `battle_8.mp3` |
+| 勝ち | `win.mp3` | [Medieval: Rejoicing](https://opengameart.org/content/medieval-rejoicing) | `Rejoicing_0.mp3` |
+| 負け | `lose.mp3` | [Fantasy: Lament for a Warrior's Soul](https://opengameart.org/content/fantasy-lament-for-a-warriors-soul) | `Lament_for_a_Warriors_Soul_REUPLOAD.mp3` |
+
+どれもRandomMind氏の作品で、ライセンスは[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/deed.ja)です。
+
 ## 画像について
 
 ゲーム内の画像とアプリアイコンは、画像生成AIのNovelAIで作りました。使ったプロンプトは[docs/novelai-prompts.md](docs/novelai-prompts.md)にあります。

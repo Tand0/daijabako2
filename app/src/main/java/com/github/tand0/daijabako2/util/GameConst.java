@@ -13,6 +13,9 @@ public final class GameConst {
 	/** マップの高さ(地域の座標の範囲) */
 	public static final int WINDOW_MAP_Y = 145;
 
+	/** マップに置く地域の数。data.xmlの地域から、ゲームごとにランダムに選ぶ */
+	public static final int LOCATION_COUNT = 20;
+
 	/** ゲームデータ(assetsからの相対パス) */
 	public static final String DATA_XML = "xml/data.xml";
 

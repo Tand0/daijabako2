@@ -9,6 +9,7 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.fail;
+import static org.junit.Assume.assumeTrue;
 
 import android.app.ActivityManager;
 import android.graphics.Rect;
@@ -21,6 +22,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.test.core.app.ApplicationProvider;
+import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.RecyclerView;
@@ -186,6 +188,95 @@ public class MainActivityTest {
                 assertTrue(a.findViewById(R.id.next).isEnabled());
             });
         }
+    }
+
+    @Test
+    public void 場面に合う音楽が鳴り_止めることもできる() {
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            Bgm[] bgm = new Bgm[1];
+            boolean[] enabled = new boolean[1];
+            scenario.onActivity(a -> {
+                bgm[0] = game(a).bgm;
+                enabled[0] = bgm[0].isEnabled();
+                assertEquals(bgm[0].isAvailable(),
+                        a.findViewById(R.id.sound).getVisibility() == View.VISIBLE);
+            });
+            assumeTrue("曲のファイルがない", bgm[0].isAvailable());
+            try {
+                scenario.onActivity(a -> bgm[0].setEnabled(true));
+                waitForMusic(bgm[0], Bgm.Track.TITLE, true);
+                pressUntil(scenario, Screen.Phase.MY_TURN);
+                waitForMusic(bgm[0], Bgm.Track.TURN, true);
+                scenario.onActivity(a -> a.findViewById(R.id.sound).performClick());
+                waitForMusic(bgm[0], Bgm.Track.TURN, false);
+                scenario.onActivity(a -> a.findViewById(R.id.sound).performClick());
+                waitForMusic(bgm[0], Bgm.Track.TURN, true);
+
+                MainActivity[] activity = new MainActivity[1];
+                scenario.onActivity(a -> {
+                    activity[0] = a;
+                    a.moveTaskToBack(true);
+                });
+                waitForStarted(activity[0], false);
+                waitForMusic(bgm[0], Bgm.Track.TURN, false);
+                activity[0].getSystemService(ActivityManager.class).getAppTasks().stream()
+                        .filter(task -> task.getTaskInfo().id == activity[0].getTaskId())
+                        .forEach(ActivityManager.AppTask::moveToFront);
+                waitForStarted(activity[0], true);
+                waitForMusic(bgm[0], Bgm.Track.TURN, true);
+
+                scenario.onActivity(a -> a.findViewById(R.id.turn_end).performClick());
+                pressUntilMessage(scenario, "ナレーヌ「すべての国の行動方針が決定されました」");
+                waitForMusic(bgm[0], Bgm.Track.MOVE, true);
+            } finally {
+                InstrumentationRegistry.getInstrumentation()
+                        .runOnMainSync(() -> bgm[0].setEnabled(enabled[0]));
+            }
+        }
+    }
+
+    @Test
+    public void 決着がつくと勝ち負けに合う音楽になる() {
+        for (boolean win : new boolean[]{true, false}) {
+            try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+                Bgm[] bgm = new Bgm[1];
+                boolean[] enabled = new boolean[1];
+                scenario.onActivity(a -> {
+                    bgm[0] = game(a).bgm;
+                    enabled[0] = bgm[0].isEnabled();
+                });
+                assumeTrue("曲のファイルがない", bgm[0].isAvailable());
+                try {
+                    scenario.onActivity(a -> bgm[0].setEnabled(true));
+                    pressUntil(scenario, Screen.Phase.MY_TURN);
+                    // 自分のターンの間は、ゲームのスレッドは待っている
+                    for (EventContry country : state(scenario).getData().getContryList()) {
+                        if (country.isPc() != win) {
+                            new ArrayList<>(country.getLocationSet()).forEach(country::removeLocation);
+                        }
+                    }
+                    scenario.onActivity(a -> a.findViewById(R.id.turn_end).performClick());
+                    pressUntil(scenario, Screen.Phase.END);
+                    waitForMusic(bgm[0], win ? Bgm.Track.WIN : Bgm.Track.LOSE, true);
+                } finally {
+                    InstrumentationRegistry.getInstrumentation()
+                            .runOnMainSync(() -> bgm[0].setEnabled(enabled[0]));
+                }
+            }
+        }
+    }
+
+    private static void waitForMusic(Bgm bgm, Bgm.Track track, boolean playing) {
+        boolean[] done = new boolean[1];
+        String[] now = new String[1];
+        for (int i = 0; i < 100 && !done[0]; i++) {
+            SystemClock.sleep(50);
+            InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+                done[0] = bgm.getTrack() == track && bgm.isPlaying() == playing;
+                now[0] = bgm.getTrack() + " " + bgm.isPlaying();
+            });
+        }
+        assertTrue(track + " " + playing + "にならない: " + now[0], done[0]);
     }
 
     private static void waitForStarted(MainActivity activity, boolean started) {
