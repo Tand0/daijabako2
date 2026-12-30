@@ -24,6 +24,7 @@ public class EventSinario extends Event {
 		super(element,sameNameChek);
 		this.parentEvent = parentEvent;
 		this.img = element.getAttribute("img");
+		this.milestone = element.getAttribute("milestone").equals("true");
 		//
 		String priorityString = element.getAttribute("priority");
 		if ((priorityString != null) && (!priorityString.equals(""))) {
@@ -100,6 +101,18 @@ public class EventSinario extends Event {
 	public int getPriority() {
 		return this.priority;
 	}
+	
+	/**
+	 * 国の節目のイベントか？
+	 * 誰かの行動のあとに、ほかのイベントとは別に調べて、１回だけ起きる
+	 * @return 節目のイベントならtrue
+	 */
+	public boolean isMilestone() {
+		return milestone;
+	}
+	
+	/** 節目のイベントか？ */
+	private final boolean milestone;
 	
 	/** 条件置き場 */
 	private final List<IFData> ifDataList = new ArrayList<IFData>();

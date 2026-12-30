@@ -11,7 +11,7 @@
     <string name="press_next">右下の ＞ ボタンを押すじゃば</string>
     <string name="load_error">ゲームデータを読み込めませんでした。\nアプリを入れ直してください。</string>
     <string name="map_description">マップ。自分のターンに、タップで地域を選び、なぞって動かせます</string>
-    <string name="map_legend"><font color="#D32F2F">●</font>自国　<font color="#1565C0">●</font>他国　<font color="#424242">●</font>空き地　<font color="#F9A825">●</font>選択中　×人がいる(<font color="#7B1FA2">×</font>戦闘)</string>
+    <string name="map_legend"><font color="#D32F2F">●</font>自国　<font color="#1565C0">●</font>他国　<font color="#424242">●</font>空き地　<font color="#F9A825">●</font>選択中　▲人がいる　<font color="#7B1FA2">×</font>戦闘</string>
     <string name="map_member">自国%1$d人・他国%2$d人</string>
     <string name="map_technic">治安%1$d</string>
     <string name="option_person">人物</string>
@@ -61,7 +61,7 @@
     <string name="person_select">行動: %1$s ▼</string>
     <string name="person_to">移動先(マップの<font color="#E91E63">●</font>を押しても選べます)</string>
     <string name="person_partner">相手の国</string>
-    <string name="person_partner_auto">おまかせ(友好度がいちばん低い国)</string>
+    <string name="person_partner_auto">おまかせ(ランダム)</string>
     <string name="person_partner_like">%1$s(相手からの友好度 %2$d)</string>
     <string name="place_country">%1$s(%2$s)</string>
     <string name="person_stay">移動しない</string>

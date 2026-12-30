@@ -5,10 +5,11 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.ImageView;
 import android.widget.PopupMenu;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
+import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -19,17 +20,23 @@ import com.github.tand0.daijabako2.util.EventLocation;
 import com.github.tand0.daijabako2.util.SelectionData;
 import com.github.tand0.daijabako2.util.State;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.radiobutton.MaterialRadioButton;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 
 /** 1人の仲間の情報。行動と移動先を個別に決められる */
-public class PersonSheet extends MapSheet {
+public class PersonSheet extends MapSheet implements AdapterView.OnItemSelectedListener {
 
     private static final String KEY_NAME = "name";
 
     /** 表示中の人物。人物の名前は重複しない */
     private PersonData data;
+    /** リストボックスの各項目を選んだときの処理 */
+    private final List<Runnable> choices = new ArrayList<>();
+    /** ゲームで決まっている項目の番号 */
+    private int chosen;
+    private List<String> shownTexts;
 
     static PersonSheet create(String name) {
         PersonSheet sheet = new PersonSheet();
@@ -59,6 +66,8 @@ public class PersonSheet extends MapSheet {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup parent, Bundle state) {
         View view = inflater.inflate(R.layout.sheet_person, parent, false);
+        shownTexts = null;
+        ((Spinner) view.findViewById(R.id.person_choices)).setOnItemSelectedListener(this);
         game.sounds.onClick(view.findViewById(R.id.person_select), Sounds.Kind.OK, this::chooseSelection);
         game.sounds.onClick(view.findViewById(R.id.person_close), Sounds.Kind.CANCEL, v -> dismiss());
         return view;
@@ -122,32 +131,49 @@ public class PersonSheet extends MapSheet {
         menu.show();
     }
 
-    /** 移動先か、外交の相手を選ぶリストを作る */
+    /** 移動先か、外交の相手を選ぶリストボックスを作る */
     private void showChoices() {
-        TextView title = requireView().findViewById(R.id.person_choice_title);
-        RadioGroup group = requireView().findViewById(R.id.person_choices);
-        group.removeAllViews();
         PersonData target = data;
+        List<String> texts = new ArrayList<>();
+        choices.clear();
+        chosen = 0;
         if (target.canMove()) {
-            title.setText(R.string.person_to);
-            addChoice(group, getString(R.string.person_stay), target.toLocation == null,
-                    () -> setToLocation(target, null));
+            texts.add(getString(R.string.person_stay));
+            choices.add(() -> setToLocation(target, null));
             for (EventLocation next : target.nextLocations) {
-                addChoice(group, nameOf(next), next == target.toLocation, () -> setToLocation(target, next));
+                chosen = next == target.toLocation ? texts.size() : chosen;
+                texts.add(nameOf(next));
+                choices.add(() -> setToLocation(target, next));
             }
         } else if (target.isDiplomacy()) {
-            title.setText(R.string.person_partner);
-            addChoice(group, getString(R.string.person_partner_auto), target.toContry == null,
-                    () -> setToContry(target, null));
+            texts.add(getString(R.string.person_partner_auto));
+            choices.add(() -> setToContry(target, null));
             for (TableData.Country country : tables().countries) {
                 if (country.alive && country.contry != target.contry) {
-                    addChoice(group, getString(R.string.person_partner_like, country.title,
-                                    country.getLike(target.contryNumber)),
-                            country.contry == target.toContry, () -> setToContry(target, country.contry));
+                    chosen = country.contry == target.toContry ? texts.size() : chosen;
+                    texts.add(getString(R.string.person_partner_like, country.title,
+                            country.getLike(target.contryNumber)));
+                    choices.add(() -> setToContry(target, country.contry));
                 }
             }
         }
-        title.setVisibility(group.getChildCount() == 0 ? View.GONE : View.VISIBLE);
+        int visibility = texts.isEmpty() ? View.GONE : View.VISIBLE;
+        TextView title = requireView().findViewById(R.id.person_choice_title);
+        title.setText(target.canMove() ? R.string.person_to : R.string.person_partner);
+        title.setVisibility(visibility);
+        Spinner spinner = requireView().findViewById(R.id.person_choices);
+        spinner.setVisibility(visibility);
+        // 中身が同じなら、開いているリストを閉じないように作り直さない
+        if (!texts.equals(shownTexts)) {
+            shownTexts = texts;
+            ArrayAdapter<String> adapter = new ArrayAdapter<>(requireContext(),
+                    android.R.layout.simple_spinner_item, texts);
+            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+            spinner.setAdapter(adapter);
+        }
+        if (spinner.getSelectedItemPosition() != chosen) {
+            spinner.setSelection(chosen, false);
+        }
         MapView map = requireActivity().findViewById(R.id.map);
         map.setTargets(target.location, target.canMove() ? target.nextLocations : Collections.emptyList(),
                 target.toLocation, location -> {
@@ -156,18 +182,17 @@ public class PersonSheet extends MapSheet {
                 });
     }
 
-    private void addChoice(RadioGroup group, String text, boolean checked, Runnable onClick) {
-        RadioButton button = new MaterialRadioButton(requireContext());
-        button.setText(text);
-        button.setTextSize(16);
-        button.setId(View.generateViewId());
-        button.setMinimumHeight((int) (48 * getResources().getDisplayMetrics().density));
-        game.sounds.onClick(button, Sounds.Kind.OK, v -> onClick.run());
-        group.addView(button, new RadioGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        if (checked) {
-            group.check(button.getId());
+    @Override
+    public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+        // 画面の更新で選択が変わったときも呼ばれるので、今の値と違うときだけ伝える
+        if (position != chosen && position < choices.size()) {
+            game.sounds.play(Sounds.Kind.OK);
+            choices.get(position).run();
         }
+    }
+
+    @Override
+    public void onNothingSelected(AdapterView<?> parent) {
     }
 
     private TableData tables() {

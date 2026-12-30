@@ -32,9 +32,7 @@ public class GameViewModel extends AndroidViewModel {
 
     private static final int MAX_LINES = 50;
     /** 保存する内容の並びを変えたら増やす */
-    private static final int SAVE_VERSION = 3;
-    /** 外交の相手を保存していなかった、前の並び。まだ読める */
-    private static final int OLD_SAVE_VERSION = 2;
+    private static final int SAVE_VERSION = 4;
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final MutableLiveData<Screen> screen = new MutableLiveData<>(Screen.LOADING);
@@ -141,8 +139,6 @@ public class GameViewModel extends AndroidViewModel {
         private String saved;
         /** 最後に自動で保存したターン。自分の番が来た後なら符号を負にする */
         private int savedTurn;
-        /** 読んだ保存の、内容の並びの番号 */
-        private int loadedVersion;
 
         Session(boolean fromSave) {
             this.fromSave = fromSave;
@@ -187,9 +183,7 @@ public class GameViewModel extends AndroidViewModel {
         }
 
         private String readHeader(DataInputStream in) throws IOException {
-            loadedVersion = in.readInt();
-            if ((loadedVersion != SAVE_VERSION && loadedVersion != OLD_SAVE_VERSION)
-                    || in.readInt() != game.getDataId()) {
+            if (in.readInt() != SAVE_VERSION || in.readInt() != game.getDataId()) {
                 throw new IOException("ゲームデータが変わっています");
             }
             return in.readUTF();
@@ -226,7 +220,7 @@ public class GameViewModel extends AndroidViewModel {
         private void restore() throws IOException {
             try (DataInputStream in = saveFile.load()) {
                 readHeader(in);
-                game.restore(in, loadedVersion != OLD_SAVE_VERSION);
+                game.restore(in);
                 mapTerrain.restore(in);
                 createTerrain();
                 mapVisible = in.readBoolean();

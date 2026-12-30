@@ -2,6 +2,7 @@ package com.github.tand0.daijabako2.util;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
@@ -15,9 +16,13 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /** 途中経過の保存と読み込みのテスト */
 public class StateSaveTest {
@@ -50,7 +55,7 @@ public class StateSaveTest {
     }
 
     @Test
-    public void 外交の相手も保存され_相手のない古い保存も読める() throws Exception {
+    public void 外交の相手も保存される() throws Exception {
         Player player = new Player(null);
         player.play();
         State state = new State(null, load());
@@ -64,15 +69,6 @@ public class StateSaveTest {
         restore(copy, data);
         assertEquals(partner.getTitle(), copy.getData().getContryList().get(0).getPersonList().get(0)
                 .getToContry().getTitle());
-
-        // 前の版の保存には、最後にある相手の国の番号(1人4バイト)がない
-        int people = state.getData().getContryList().stream().mapToInt(c -> c.getPersonList().size()).sum();
-        State old = new State(null, load());
-        DataInputStream in = new DataInputStream(new ByteArrayInputStream(
-                Arrays.copyOf(data, data.length - people * 4)));
-        old.restore(in, false);
-        assertEquals(0, in.available());
-        assertEquals(state.getTurn(), old.getTurn());
     }
 
     @Test
@@ -116,6 +112,138 @@ public class StateSaveTest {
         assertArrayEquals(new int[]{0, -20, -5, 5, -20, -20, -5, -5, -5, 100}, mp);
     }
 
+    /** 途中まで進めたゲームを、国の人が1人ずつの状態にする */
+    private static State prepare(byte[] data) throws Exception {
+        State state = new State(null, load());
+        restore(state, data);
+        for (EventContry contry : state.getData().getContryList()) {
+            Arrays.fill(contry.getLike(), 50);
+            contry.setMoney(100);
+            contry.getPersonList().forEach(person -> person.setHp(-1));
+            contry.getPersonList().get(0).setHp(100);
+            contry.getLocationSet().clear();
+            contry.addLocation(contry.getPersonList().get(0).getLocation());
+        }
+        state.getData().getSinarioList().forEach(sinario -> sinario.setCount(0));
+        return state;
+    }
+
+    private static List<String> milestones(State state, EventContry contry) {
+        state.myContry = contry;
+        state.myPerson = contry.getArivePersonList().get(0);
+        List<EventSinario> before = state.getData().getSinarioList().stream()
+                .filter(sinario -> sinario.getCount() == 0).collect(Collectors.toList());
+        state.findMilestones();
+        return before.stream().filter(sinario -> sinario.getCount() == 1)
+                .map(sinario -> sinario.getTitle().replace(contry.getTitle() + " ", ""))
+                .collect(Collectors.toList());
+    }
+
+    @Test
+    public void どの国でも節目のイベントが1回ずつ起きる() throws Exception {
+        Player player = new Player(null);
+        player.play();
+        for (int i = 0; i < 5; i++) {
+            State state = prepare(player.middle);
+            EventContry mine = state.getData().getContryList().get(i);
+            EventContry other = state.getData().getContryList().get((i + 1) % 5);
+            List<EventLocation> all = new ArrayList<>(state.getData().getLocationSet());
+            assertEquals(Collections.emptyList(), milestones(state, mine));
+
+            List<EventPerson> people = mine.getPersonList().stream()
+                    .filter(person -> !person.isWanderer()).collect(Collectors.toList());
+            assertTrue(mine.getTitle(), 10 <= people.size());
+            people.get(1).setHp(50);
+            assertEquals(Arrays.asList("はじめての仲間"), milestones(state, mine));
+            assertEquals("2回は起きない", Collections.emptyList(), milestones(state, mine));
+            people.get(1).setHp(-1);
+            assertEquals(Arrays.asList("最後の1人"), milestones(state, mine));
+            people.subList(0, 10).forEach(person -> person.setHp(50));
+            assertEquals(Arrays.asList("仲間が10人"), milestones(state, mine));
+
+            mine.getLocationSet().addAll(all.subList(0, 2));
+            mine.getLocationSet().retainAll(all.subList(0, 2));
+            assertEquals(Arrays.asList("地域が2つ"), milestones(state, mine));
+            mine.getLocationSet().addAll(all.subList(0, 5));
+            assertEquals(Arrays.asList("地域が5つ"), milestones(state, mine));
+            mine.getLocationSet().addAll(all.subList(0, 9));
+            assertEquals(Collections.emptyList(), milestones(state, mine));
+            mine.getLocationSet().addAll(all.subList(0, 10));
+            assertEquals(Arrays.asList("地域の半分"), milestones(state, mine));
+            mine.getLocationSet().addAll(all);
+            assertEquals(Arrays.asList("すべての地域"), milestones(state, mine));
+            mine.getLocationSet().clear();
+            assertEquals(Arrays.asList("領土がない"), milestones(state, mine));
+
+            mine.setMoney(0);
+            assertEquals(Arrays.asList("お金がない"), milestones(state, mine));
+            mine.setMoney(1000);
+            assertEquals(Arrays.asList("お金持ち"), milestones(state, mine));
+            other.getLike()[i] = 0;
+            assertEquals(Collections.emptyList(), milestones(state, mine));
+            other.getLike()[i] = -1;
+            assertEquals(Arrays.asList("きらわれた"), milestones(state, mine));
+            other.getLike()[i] = 101;
+            assertEquals(Arrays.asList("大の仲良し"), milestones(state, mine));
+
+            other.getPersonList().forEach(person -> person.setHp(-1));
+            assertEquals(Arrays.asList("よその国が全滅"), milestones(state, mine));
+            state.getData().getContryList().get((i + 2) % 5).getPersonList().forEach(p -> p.setHp(-1));
+            state.getData().getContryList().get((i + 3) % 5).getPersonList().forEach(p -> p.setHp(-1));
+            assertEquals(Arrays.asList("残り2国"), milestones(state, mine));
+        }
+    }
+
+    @Test
+    public void じゃば娘はどの国の仲間にもなり_所属も保存される() throws Exception {
+        Player player = new Player(null);
+        player.play();
+        for (int i = 0; i < 5; i++) {
+            State state = prepare(player.middle);
+            int id = state.getDataId();
+            EventContry mine = state.getData().getContryList().get(i);
+            EventPerson leader = mine.getPersonList().get(0);
+            // ほかに仲間にできる人がいない状態で「ふえる」を実行する
+            mine.getPersonList().stream().filter(p -> !p.isWanderer()).forEach(p -> p.setHp(100));
+            mine.setMoney(1000);
+            leader.setMp(100);
+            leader.setSelection(SelectionData.getSignatureToSelectionData(SelectionData.SG.AD));
+            leader.setToLocation(null);
+            leader.getLocation().setTecnic(100);
+            for (EventContry contry : state.getData().getContryList()) {
+                if (contry != mine) {
+                    contry.getPersonList().forEach(p -> p.setHp(-1));
+                }
+            }
+            state.getData().getContryList().get((i + 1) % 5).getPersonList().get(0).setHp(100);
+            state.getData().getContryList().get((i + 1) % 5).getPersonList().get(0)
+                    .setLocation(leader.getLocation().getLocationSet().iterator().next());
+            state.myPerson = leader;
+            state.invokePerson();
+            EventPerson girl = mine.getArivePersonList().stream()
+                    .filter(EventPerson::isWanderer).findFirst().orElseThrow(AssertionError::new);
+            assertEquals("じゃば娘", girl.getTitle());
+            assertEquals(mine, girl.getContry());
+            assertTrue(state.getTurn() + 3 <= girl.getEventTurn());
+
+            byte[] data = save(state);
+            State copy = new State(null, load());
+            restore(copy, data);
+            assertArrayEquals(data, save(copy));
+            assertEquals(id, state.getDataId());
+            assertTrue(copy.getData().getContryList().get(i).getArivePersonList().stream()
+                    .anyMatch(EventPerson::isWanderer));
+
+            List<String> joined = milestones(state, mine);
+            assertTrue(joined.toString(), joined.contains("じゃば娘が仲間に"));
+            assertFalse(joined.contains("じゃば娘との日々"));
+            girl.setEventTurn(state.getTurn());
+            assertEquals(Arrays.asList("じゃば娘との日々"), milestones(state, mine));
+            girl.setHp(0);
+            assertEquals(Arrays.asList("じゃば娘とのお別れ"), milestones(state, mine));
+        }
+    }
+
     private static XMLData load() throws IOException {
         try (InputStream in = Files.newInputStream(Paths.get("src/main/assets/" + GameConst.DATA_XML))) {
             return new XMLData(in);
@@ -130,7 +258,7 @@ public class StateSaveTest {
 
     private static void restore(State state, byte[] data) throws IOException {
         DataInputStream in = new DataInputStream(new ByteArrayInputStream(data));
-        state.restore(in, true);
+        state.restore(in);
         assertEquals("読み残しがある", 0, in.available());
     }
 

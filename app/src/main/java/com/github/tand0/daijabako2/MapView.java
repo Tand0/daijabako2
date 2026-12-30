@@ -254,15 +254,28 @@ public class MapView extends View {
         setFill(place.owner == MapData.Owner.MINE ? R.color.map_mine
                 : place.owner == MapData.Owner.OTHER ? R.color.map_other : R.color.map_none);
         canvas.drawCircle(x, y, 4.5f * density, paint);
-        if (0 < place.friends + place.enemies) {
+        if (place.battle) {
             float size = 9 * density;
-            int color = place.enemies == 0 ? R.color.map_mine
-                    : place.friends == 0 ? R.color.map_other : R.color.map_battle;
             setStroke(getContext().getColor(R.color.white), 4);
             drawCross(canvas, x, y, size);
-            setStroke(getContext().getColor(color), 2.5f);
+            setStroke(getContext().getColor(R.color.map_battle), 2.5f);
             drawCross(canvas, x, y, size);
+        } else if (0 < place.friends + place.enemies) {
+            // 人がいる印は、領土の色が見えるように点の右上に出す
+            setFill(R.color.white);
+            drawTriangle(canvas, x + 9 * density, y - 6 * density, 8 * density);
+            setFill(place.enemies == 0 ? R.color.map_mine : R.color.map_other);
+            drawTriangle(canvas, x + 9 * density, y - 6 * density, 5.5f * density);
         }
+    }
+
+    private void drawTriangle(Canvas canvas, float x, float y, float size) {
+        clip.reset();
+        clip.moveTo(x, y - size);
+        clip.lineTo(x + size * 0.9f, y + size * 0.65f);
+        clip.lineTo(x - size * 0.9f, y + size * 0.65f);
+        clip.close();
+        canvas.drawPath(clip, paint);
     }
 
     private void drawCross(Canvas canvas, float x, float y, float size) {

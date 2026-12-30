@@ -19,7 +19,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
-import android.widget.RadioGroup;
+import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.test.core.app.ApplicationProvider;
@@ -485,7 +485,7 @@ public class MainActivityTest {
                 View view = a.getSupportFragmentManager().findFragmentByTag("PersonSheet").requireView();
                 assertTrue(checked(view).startsWith(next.getTitle()));
                 assertEquals(person.get().nextLocations.size() + 1,
-                        ((ViewGroup) view.findViewById(R.id.person_choices)).getChildCount());
+                        ((Spinner) view.findViewById(R.id.person_choices)).getCount());
                 // 移動先を選ぶ間も、マップは見えている
                 assertFalse(Rect.intersects(screenRect(a.findViewById(R.id.map_panel)), screenRect(view)));
             });
@@ -505,10 +505,10 @@ public class MainActivityTest {
             waitForOrder(scenario, order -> order.people.get(0).selection == friend);
             EventContry partner = state[0].getData().getContryList().get(2);
             scenario.onActivity(a -> {
-                ViewGroup choices = a.getSupportFragmentManager().findFragmentByTag("PersonSheet")
+                Spinner choices = a.getSupportFragmentManager().findFragmentByTag("PersonSheet")
                         .requireView().findViewById(R.id.person_choices);
-                assertEquals(5, choices.getChildCount());
-                choices.getChildAt(2).performClick();
+                assertEquals(5, choices.getCount());
+                choices.setSelection(2);
             });
             waitForOrder(scenario, order -> order.people.get(0).toContry == partner);
             scenario.onActivity(a -> assertTrue(checked(a.getSupportFragmentManager()
@@ -523,7 +523,7 @@ public class MainActivityTest {
             waitForOrder(scenario, order -> order.people.get(0).toContry == null);
             scenario.onActivity(a -> {
                 View view = a.getSupportFragmentManager().findFragmentByTag("PersonSheet").requireView();
-                assertEquals(0, ((ViewGroup) view.findViewById(R.id.person_choices)).getChildCount());
+                assertEquals(View.GONE, view.findViewById(R.id.person_choices).getVisibility());
                 view.findViewById(R.id.person_close).performClick();
             });
             assertEquals(Sounds.Kind.CANCEL, sounds(scenario).last);
@@ -756,8 +756,7 @@ public class MainActivityTest {
     }
 
     private static String checked(View view) {
-        RadioGroup group = view.findViewById(R.id.person_choices);
-        return ((TextView) group.findViewById(group.getCheckedRadioButtonId())).getText().toString();
+        return ((Spinner) view.findViewById(R.id.person_choices)).getSelectedItem().toString();
     }
 
     private static Sounds sounds(ActivityScenario<MainActivity> scenario) {

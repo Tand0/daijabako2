@@ -34,6 +34,8 @@ final class MapData {
         final int friends;
         /** 他国の人数 */
         final int enemies;
+        /** 2つ以上の国の人がいて、戦闘になる場所か */
+        final boolean battle;
 
         private Place(EventLocation location, State state, EventContry mine) {
             this.location = location;
@@ -45,12 +47,14 @@ final class MapData {
             EventContry holder = null;
             int friends = 0;
             int enemies = 0;
+            int countries = 0;
             for (EventContry contry : state.getData().getContryList()) {
                 if (holder == null && contry.getLocationSet().contains(location)) {
                     holder = contry;
                 }
                 int count = (int) contry.getArivePersonList().stream()
                         .filter(person -> person.getLocation() == location).count();
+                countries += 0 < count ? 1 : 0;
                 if (contry == mine) {
                     friends += count;
                 } else {
@@ -59,6 +63,7 @@ final class MapData {
             }
             this.friends = friends;
             this.enemies = enemies;
+            battle = 2 <= countries;
             country = holder == null ? null : holder.getTitle();
             owner = holder == null ? Owner.NONE : holder == mine ? Owner.MINE : Owner.OTHER;
         }

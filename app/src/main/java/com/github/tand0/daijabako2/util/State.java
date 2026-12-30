@@ -15,6 +15,7 @@ import java.util.TreeSet;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingDeque;
 import java.util.concurrent.TimeUnit;
+import java.util.function.IntPredicate;
 import java.util.stream.Collectors;
 
 
@@ -136,6 +137,10 @@ public class State {
 		this.view = view;
 		this.d = data;
 		this.allLocationList = new ArrayList<EventLocation>(data.getLocationSet());
+		this.allPersonList = data.getContryList().stream()
+				.flatMap(contry->contry.getPersonList().stream())
+				.collect(Collectors.toList());
+		this.dataId = createDataId();
 		this.targetLocationList = new ArrayList<EventLocation>();
 		this.personMoveList =  new ArrayList<EventPerson>();
 		this.contryMoveList = new ArrayList<EventContry>();
@@ -184,6 +189,9 @@ public class State {
 				//
 				//イベントのチェック
 				findEvent();
+				if (now == NOW.MOVE_PERSON_POST) {
+					findMilestones();
+				}
 				//
 				if ((now == NOW.SELECT_CONT_WAIT)
 						|| (now == NOW.START)
@@ -513,6 +521,10 @@ public class State {
 	 * @return 構成を表す値
 	 */
 	public int getDataId() {
+		return dataId;
+	}
+	
+	private int createDataId() {
 		List<String> names = new ArrayList<String>();
 		for (EventContry contry : d.getContryList()) {
 			names.add("contry:" + contry.getTitle());
@@ -535,7 +547,7 @@ public class State {
 	public void save(DataOutputStream out) throws IOException {
 		writeIndexes(out,allLocationList,d.getLocationSet());
 		List<EventLocation> locations = new ArrayList<EventLocation>(d.getLocationSet());
-		List<EventPerson> persons = getAllPersonList();
+		List<EventPerson> persons = allPersonList;
 		//
 		for (EventLocation location : locations) {
 			out.writeInt(location.getX());
@@ -580,6 +592,8 @@ public class State {
 		}
 		for (EventPerson person : persons) {
 			out.writeInt(d.getContryList().indexOf(person.getToContry()));
+			out.writeInt(d.getContryList().indexOf(person.getContry()));
+			out.writeInt(person.getEventTurn());
 		}
 	}
 	
@@ -587,21 +601,20 @@ public class State {
 	 * 途中経過の読み込み。run()より前に呼ぶこと。
 	 * 失敗したときは中途半端な状態になっているので、このオブジェクトは使わないこと。
 	 * @param in 読み込み元
-	 * @param hasToContry 外交の相手が書かれているか。古い保存にはない
 	 * @throws IOException 読み込めない場合
 	 */
-	public void restore(DataInputStream in,boolean hasToContry) throws IOException {
+	public void restore(DataInputStream in) throws IOException {
 		try {
-			restoreAll(in,hasToContry);
+			restoreAll(in);
 		} catch (RuntimeException e) {
 			throw new IOException("途中経過の内容が正しくありません",e);
 		}
 	}
 	
-	private void restoreAll(DataInputStream in,boolean hasToContry) throws IOException {
+	private void restoreAll(DataInputStream in) throws IOException {
 		readIndexes(in,allLocationList,d.getLocationSet());
 		List<EventLocation> locations = new ArrayList<EventLocation>(d.getLocationSet());
-		List<EventPerson> persons = getAllPersonList();
+		List<EventPerson> persons = allPersonList;
 		//
 		for (EventLocation location : locations) {
 			location.setX(in.readInt());
@@ -644,19 +657,21 @@ public class State {
 			messageList.add(new Message(
 					Message.TYPE.valueOf(in.readUTF()),readText(in),readText(in),readText(in)));
 		}
-		if (hasToContry) {
-			for (EventPerson person : persons) {
-				person.setToContry(readItem(in,d.getContryList()));
-			}
+		for (EventPerson person : persons) {
+			person.setToContry(readItem(in,d.getContryList()));
+			moveContry(person,d.getContryList().get(in.readInt()));
+			person.setEventTurn(in.readInt());
 		}
 		restored = true;
 	}
 	
-	/** すべての人。並びはいつも同じ */
-	private List<EventPerson> getAllPersonList() {
-		return d.getContryList().stream()
-				.flatMap(contry->contry.getPersonList().stream())
-				.collect(Collectors.toList());
+	/** 人の所属する国を変える */
+	private void moveContry(EventPerson person,EventContry contry) {
+		if (person.getContry() != contry) {
+			person.getContry().getPersonList().remove(person);
+			contry.getPersonList().add(person);
+			person.setContry(contry);
+		}
 	}
 	
 	private static void writeInts(DataOutputStream out,int[] values) throws IOException {
@@ -885,89 +900,7 @@ public class State {
 		int priority = Integer.MAX_VALUE;
 		EventSinario sinario = null;
 		for (EventSinario child : d.getSinarioList()) {
-			boolean sinarioNow = true;
-			//
-			// 親チェック
-			Event parent = child.getParentEvent();
-			if (parent != null) {
-				if ((parent instanceof EventContry) &&
-						((myContry == null) || (parent != myContry))) {
-					sinarioNow = false;
-				} else if ((parent instanceof EventPerson) &&
-						((now != NOW.MOVE_PERSON_POST) || (myPerson == null) || (parent != myPerson)
-								|| (!myPerson.isAlive()))) {
-					sinarioNow = false;					
-				} else if (parent instanceof EventLocation) {
-					if  ((this.myPerson == null)
-							|| (this.myPerson.getToLocation() == null)
-							|| (this.myPerson.getToLocation() != parent)) {
-						sinarioNow = false;	
-					}
-				} else if ((parent instanceof EventSinario)
-							&& (((EventSinario)parent).getCount() <= 0)) {
-					// 親のシナリオがまだ実行されていない
-					sinarioNow = false;
-				}
-				// 入れ子のシナリオは大元の国もチェックする
-				Event root = parent;
-				while (root instanceof EventSinario) {
-					root = ((EventSinario)root).getParentEvent();
-				}
-				if ((root instanceof EventContry) && (root != myContry)) {
-					sinarioNow = false;
-				}
-			}
-			//
-			// 条件チェック
-			for (IFData ifData : child.getIfDataList()) {
-				if (!sinarioNow) {
-					break;
-				}
-				switch (ifData.getName()) {
-				case "1ST":
-					// 条件：実行回数（０のときしかありえないはず)
-					if (child.getCount() != 0) {
-						sinarioNow = false;
-					}
-					break;
-				case "CONT_PRI":
-					// 国チェック
-					if ((myContry != null)
-						&& (!myContry.isPc())) {
-						sinarioNow = false;
-					}
-					break;
-				case "TURN":
-					if (ifData.getValueInt() != this.turn) {
-						sinarioNow = false;
-					}
-					break;
-				case "NOW":
-					// 実行処理
-					String target = this.getNow().name;
-					if (!ifData.getValue().equals(target)) {
-						sinarioNow = false;
-					}
-					break;
-				case "SELECT":
-					// 条件に従ってイベントが発生する
-					if (now == NOW.MOVE_PERSON_POST) {
-						if ((!myPerson.isAlive())
-								|| (myPerson.getSelection() == null)
-								|| (!ifData.getValue().equals(myPerson.getSelection().signature.name))) {
-							sinarioNow = false;
-						}
-					} else {
-						// 人の行動が終わった時以外はfalse
-						sinarioNow = false;
-					}
-					break;
-				default:
-					System.out.println("unkown if name=" + ifData.getName());
-				}
-			}
-			// 
-			if (sinarioNow) {
+			if (!child.isMilestone() && isMatch(child)) {
 				int priNow = child.getPriority();
 				if (priNow < priority) {
 					priority = priNow;
@@ -978,16 +911,183 @@ public class State {
 		//
 		// シナリオの実行
 		if (sinario != null) {
-			sinario.setCount(sinario.getCount()+1);
-			String img = sinario.getImage();
-			sinario.getMessage().stream().forEachOrdered(message->addMessage(message,null,img));
-			if (sinario.selectRate != null) {
-				for (int i = 0 ; i < myContry.selectRate.length ; i++) {
-					myContry.selectRate[i] = sinario.selectRate[i];
-				}
-			}
+			runSinario(sinario);
 		}
 		return sinario;
+	}
+	
+	/**
+	 * 国の節目のイベントを探して、起きたものをすべて実行する。
+	 * 条件は、いま行動した人の国について調べる
+	 */
+	void findMilestones() {
+		if ((myPerson == null) || !myPerson.isAlive()) {
+			return; // 話す人がいない
+		}
+		for (EventSinario child : d.getSinarioList()) {
+			if (child.isMilestone() && (child.getCount() == 0) && isMatch(child)) {
+				runSinario(child);
+			}
+		}
+	}
+	
+	private void runSinario(EventSinario sinario) {
+		sinario.setCount(sinario.getCount()+1);
+		String img = sinario.getImage();
+		String partner = eventContry == null ? "" : eventContry.getTitle();
+		sinario.getMessage().stream().forEachOrdered(
+				message->addMessage(message.replace("%e",partner),null,img));
+		if (sinario.selectRate != null) {
+			for (int i = 0 ; i < myContry.selectRate.length ; i++) {
+				myContry.selectRate[i] = sinario.selectRate[i];
+			}
+		}
+	}
+	
+	/** いま、イベントの条件がそろっているか？ */
+	private boolean isMatch(EventSinario child) {
+		eventContry = null;
+		boolean sinarioNow = true;
+		//
+		// 親チェック
+		Event parent = child.getParentEvent();
+		if (parent != null) {
+			if ((parent instanceof EventContry) &&
+					((myContry == null) || (parent != myContry))) {
+				sinarioNow = false;
+			} else if ((parent instanceof EventPerson) &&
+					((now != NOW.MOVE_PERSON_POST) || (myPerson == null) || (parent != myPerson)
+							|| (!myPerson.isAlive()))) {
+				sinarioNow = false;					
+			} else if (parent instanceof EventLocation) {
+				if  ((this.myPerson == null)
+						|| (this.myPerson.getToLocation() == null)
+						|| (this.myPerson.getToLocation() != parent)) {
+					sinarioNow = false;	
+				}
+			} else if ((parent instanceof EventSinario)
+						&& (((EventSinario)parent).getCount() <= 0)) {
+				// 親のシナリオがまだ実行されていない
+				sinarioNow = false;
+			}
+			// 入れ子のシナリオは大元の国もチェックする
+			Event root = parent;
+			while (root instanceof EventSinario) {
+				root = ((EventSinario)root).getParentEvent();
+			}
+			if ((root instanceof EventContry) && (root != myContry)) {
+				sinarioNow = false;
+			}
+		}
+		//
+		// 条件チェック
+		for (IFData ifData : child.getIfDataList()) {
+			if (!sinarioNow) {
+				break;
+			}
+			switch (ifData.getName()) {
+			case "1ST":
+				// 条件：実行回数（０のときしかありえないはず)
+				if (child.getCount() != 0) {
+					sinarioNow = false;
+				}
+				break;
+			case "CONT_PRI":
+				// 国チェック
+				if ((myContry != null)
+					&& (!myContry.isPc())) {
+					sinarioNow = false;
+				}
+				break;
+			case "TURN":
+				if (ifData.getValueInt() != this.turn) {
+					sinarioNow = false;
+				}
+				break;
+			case "NOW":
+				// 実行処理
+				String target = this.getNow().name;
+				if (!ifData.getValue().equals(target)) {
+					sinarioNow = false;
+				}
+				break;
+			case "SELECT":
+				// 条件に従ってイベントが発生する
+				if (now == NOW.MOVE_PERSON_POST) {
+					if ((!myPerson.isAlive())
+							|| (myPerson.getSelection() == null)
+							|| (!ifData.getValue().equals(myPerson.getSelection().signature.name))) {
+						sinarioNow = false;
+					}
+				} else {
+					// 人の行動が終わった時以外はfalse
+					sinarioNow = false;
+				}
+				break;
+			case "PERSON_MIN": // 仲間がこの人数以上
+				sinarioNow = ifData.getValueInt() <= myContry.getArivePersonList().size();
+				break;
+			case "PERSON_MAX": // 仲間がこの人数以下
+				sinarioNow = myContry.getArivePersonList().size() <= ifData.getValueInt();
+				break;
+			case "LOCATION_MIN": // 領土がこの数以上
+				sinarioNow = ifData.getValueInt() <= myContry.getLocationSet().size();
+				break;
+			case "LOCATION_MAX": // 領土がこの数以下
+				sinarioNow = myContry.getLocationSet().size() <= ifData.getValueInt();
+				break;
+			case "LOCATION_RATE": // 領土が全体のこの割合(%)以上
+				sinarioNow = ifData.getValueInt() * d.getLocationSet().size()
+						<= myContry.getLocationSet().size() * 100;
+				break;
+			case "MONEY_MIN": // お金がこの額以上
+				sinarioNow = ifData.getValueInt() <= myContry.getMoney();
+				break;
+			case "MONEY_MAX": // お金がこの額以下
+				sinarioNow = myContry.getMoney() <= ifData.getValueInt();
+				break;
+			case "LIKE_UNDER": // 自国への友好度がこれより低い国がある
+				eventContry = findLike(like->like < ifData.getValueInt());
+				sinarioNow = eventContry != null;
+				break;
+			case "LIKE_OVER": // 自国への友好度がこれより高い国がある
+				eventContry = findLike(like->ifData.getValueInt() < like);
+				sinarioNow = eventContry != null;
+				break;
+			case "CONTRY_MAX": // 人のいる国がこの数以下
+				sinarioNow = d.getContryList().stream()
+						.filter(contry->contry.isAlive()).count() <= ifData.getValueInt();
+				break;
+			case "MEMBER": // この人が仲間にいる
+				sinarioNow = findMember(ifData.getValue()) != null;
+				break;
+			case "NO_MEMBER": // この人が仲間にいない
+				sinarioNow = findMember(ifData.getValue()) == null;
+				break;
+			case "MEMBER_TURN": // この人が仲間になってから、ランダムなターンがたった
+				EventPerson member = findMember(ifData.getValue());
+				sinarioNow = (member != null) && (member.getEventTurn() <= turn);
+				break;
+			default:
+				System.out.println("unkown if name=" + ifData.getName());
+			}
+		}
+		return sinarioNow;
+	}
+	
+	/** 自国に対する友好度が、範囲に入っている国を探す */
+	private EventContry findLike(IntPredicate range) {
+		return d.getContryList().stream()
+				.filter(contry->(contry != myContry) && contry.isAlive())
+				.filter(contry->range.test(contry.getLike()[myContry.getContryNumber()]))
+				.findFirst().orElse(null);
+	}
+	
+	/** 自国の仲間を名前で探す。いなければnull */
+	private EventPerson findMember(String name) {
+		return myContry.getArivePersonList().stream()
+				.filter(person->person.getTitle().equals(name))
+				.findFirst().orElse(null);
 	}
 	
 	/** 初期マップの生成 */
@@ -1195,7 +1295,13 @@ public class State {
 		// 仮想敵国の設定。外交では、選んだ国を相手にする
 		boolean diplomacy = myPerson.getSelection().isDiplomacy();
 		EventContry enemyContry = diplomacy ? myPerson.getToContry() : null;
-		if ((enemyContry == null) || !enemyContry.isAlive()) {
+		if (diplomacy && ((enemyContry == null) || !enemyContry.isAlive())) {
+			// おまかせのときや、選んだ国に人がいなくなったときは、ランダムに選ぶ
+			List<EventContry> others = d.getContryList().stream()
+					.filter(contry->(contry != myContry) && contry.isAlive())
+					.collect(Collectors.toList());
+			enemyContry = others.isEmpty() ? null : others.get(rand.nextInt(others.size()));
+		} else if (!diplomacy) {
 			enemyContry = this.d.getEnemyContry(myContry);
 		}
 		//
@@ -1343,10 +1449,16 @@ public class State {
 					myPerson.getContry().getPersonList().stream()
 					.filter(son->!son.isAlive())
 					.collect(Collectors.toList());
+			// どの国の仲間にもなれる人は、ほかの国の人でも候補に入れる
+			allPersonList.stream()
+					.filter(son->son.isWanderer() && !son.isAlive() && (son.getContry() != myContry))
+					.forEach(friendList::add);
 			//
 			//
 			if (!friendList.isEmpty()) {
 				EventPerson vsPerson = friendList.get(rand.nextInt(friendList.size()));
+				moveContry(vsPerson,myContry);
+				vsPerson.setEventTurn(turn + 3 + rand.nextInt(8));
 				vsPerson.setHp(50);
 				vsPerson.setMp(30);
 				vsPerson.setLocation(myPerson.getLocation());
@@ -1578,7 +1690,10 @@ public class State {
 	private final List<EventContry> contryMoveList;
 	
 	/** 国情報 */
-	private EventContry myContry;
+	EventContry myContry;
+	
+	/** 起きたイベントに関係する、ほかの国。台詞の%eになる */
+	private EventContry eventContry;
 
 	/** 人物情報 */
 	EventPerson myPerson;
@@ -1591,6 +1706,12 @@ public class State {
 	
 	/** data.xmlにあるすべての地域。マップに置くのは、この中から選んだもの */
 	private final List<EventLocation> allLocationList;
+	
+	/** すべての人。国を移っても並びは変わらない */
+	private final List<EventPerson> allPersonList;
+	
+	/** ゲームデータの構成を表す値 */
+	private final int dataId;
 	
 	/** ビッグイベント開始フラグ */
 	private boolean bigEvent;

@@ -25,6 +25,7 @@ public class EventPerson extends Event {
 		if (element == null) {
 			hp = -1;
 			str = 0;
+			wanderer = false;
 			gobi = "";
 		} else {
 			String priorityString = element.getAttribute("priority");
@@ -40,6 +41,7 @@ public class EventPerson extends Event {
 				this.iconName = img;
 			}
 			gobi = element.getAttribute("gobi");
+			wanderer = element.getAttribute("wanderer").equals("true");
 			String strString = element.getAttribute("str");
 			if ((strString != null) && (!strString.equals(""))) {
 				str = Integer.parseInt(strString);
@@ -201,6 +203,30 @@ public class EventPerson extends Event {
 	}
 	
 	/**
+	 * どの国の仲間にもなれる人か？
+	 * @return なれるならtrue
+	 */
+	public boolean isWanderer() {
+		return wanderer;
+	}
+	
+	/**
+	 * 仲間になったあとのイベントが起きるターンの取得
+	 * @return ターン番号
+	 */
+	public int getEventTurn() {
+		return eventTurn;
+	}
+	
+	/**
+	 * 仲間になったあとのイベントが起きるターンの設定
+	 * @param eventTurn ターン番号
+	 */
+	void setEventTurn(int eventTurn) {
+		this.eventTurn = eventTurn;
+	}
+	
+	/**
 	 * 外交の相手の国の取得
 	 * @return 国。おまかせのときはnull
 	 */
@@ -262,6 +288,12 @@ public class EventPerson extends Event {
 	
 	/** 移動先 */
 	private EventLocation toLocation;
+	
+	/** どの国の仲間にもなれる人か？ */
+	private final boolean wanderer;
+	
+	/** 仲間になったあとのイベントが起きるターン */
+	private int eventTurn;
 	
 	/** 外交の相手の国。おまかせのときはnull */
 	private EventContry toContry;
