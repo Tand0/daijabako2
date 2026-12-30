@@ -1,5 +1,6 @@
 package com.github.tand0.daijabako2;
 
+import android.content.Context;
 import android.graphics.Bitmap;
 
 import com.github.tand0.daijabako2.util.EventContry;
@@ -60,6 +61,11 @@ final class MapData {
             this.enemies = enemies;
             country = holder == null ? null : holder.getTitle();
             owner = holder == null ? Owner.NONE : holder == mine ? Owner.MINE : Owner.OTHER;
+        }
+
+        /** 地域名。どこかの国の領土なら、国名も付ける */
+        String nameWithCountry(Context context) {
+            return country == null ? title : context.getString(R.string.place_country, title, country);
         }
     }
 

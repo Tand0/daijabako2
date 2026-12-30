@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /** 国、地域、人物の一覧。自分のターンか、ゲーム終了後に開ける */
-public class TablesSheet extends TurnSheet {
+public class TablesSheet extends MapSheet {
 
     /** 一覧の種類。並びはtable_tabsと同じ */
     enum Table { COUNTRY, MINE, ALL, SELECTED, NEAR, PEOPLE }
@@ -52,6 +52,7 @@ public class TablesSheet extends TurnSheet {
         tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(TabLayout.Tab tab) {
+                game.sounds.play(Sounds.Kind.OK);
                 table = Table.values()[tab.getPosition()];
                 refresh();
                 ((RecyclerView) requireView().findViewById(R.id.table_list)).scrollToPosition(0);
@@ -68,10 +69,10 @@ public class TablesSheet extends TurnSheet {
         RecyclerView list = view.findViewById(R.id.table_list);
         list.setLayoutManager(new LinearLayoutManager(requireContext()));
         list.setAdapter(adapter);
-        view.findViewById(R.id.table_close).setOnClickListener(v -> dismiss());
-        view.findViewById(R.id.table_sort).setOnClickListener(this::chooseSort);
-        view.findViewById(R.id.table_select).setOnClickListener(v -> select(places().stream()
-                .map(place -> place.location).collect(Collectors.toList())));
+        game.sounds.onClick(view.findViewById(R.id.table_close), Sounds.Kind.CANCEL, v -> dismiss());
+        game.sounds.onClick(view.findViewById(R.id.table_sort), Sounds.Kind.OK, this::chooseSort);
+        game.sounds.onClick(view.findViewById(R.id.table_select), Sounds.Kind.OK, v -> select(
+                places().stream().map(place -> place.location).collect(Collectors.toList())));
         return view;
     }
 
@@ -180,6 +181,7 @@ public class TablesSheet extends TurnSheet {
             menu.getMenu().add(0, i, i, names[i]);
         }
         menu.setOnMenuItemClickListener(item -> {
+            game.sounds.play(Sounds.Kind.OK);
             sort = item.getItemId();
             refresh();
             return true;
@@ -187,13 +189,12 @@ public class TablesSheet extends TurnSheet {
         menu.show();
     }
 
-    /** マップで選び、マップが見えるように一覧を閉じる */
+    /** マップで選ぶ。マップは一覧の横に見えているので、一覧は閉じない */
     private void select(List<EventLocation> locations) {
         State state = game.getState();
         if (state != null) {
             state.action(locations, null);
         }
-        dismiss();
     }
 
     private Row rowOf(TableData.Country country) {
@@ -285,7 +286,7 @@ public class TablesSheet extends TurnSheet {
             holder.icon.setImageBitmap(game.images.load(row.icon, 4));
             holder.title.setText(row.title);
             holder.detail.setText(row.detail);
-            holder.itemView.setOnClickListener(v -> row.onClick.run());
+            game.sounds.onClick(holder.itemView, Sounds.Kind.OK, v -> row.onClick.run());
             holder.mine.setOnCheckedChangeListener(null);
             holder.mine.setVisibility(row.country == null ? View.GONE : View.VISIBLE);
             if (row.country != null) {
@@ -293,6 +294,7 @@ public class TablesSheet extends TurnSheet {
                 holder.mine.setChecked(row.country.mine);
                 holder.mine.setEnabled(row.canSwitch);
                 holder.mine.setOnCheckedChangeListener((v, checked) -> {
+                    game.sounds.play(checked ? Sounds.Kind.OK : Sounds.Kind.CANCEL);
                     State state = game.getState();
                     if (state != null) {
                         state.setPc(row.country.contry, checked);

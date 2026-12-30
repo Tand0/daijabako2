@@ -19,6 +19,7 @@ import com.github.tand0.daijabako2.util.GameConst;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * マップの表示と操作。
@@ -37,7 +38,7 @@ public class MapView extends View {
     }
 
     /** 表示の切り替え */
-    enum Option { PERSON, MEMBER, COUNTRY, LOCATION, TECHNIC, NEAR, PICTURE }
+    enum Option { PERSON, MEMBER, COUNTRY, LOCATION, TECHNIC, NEAR, ALL }
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final RectF rect = new RectF();
@@ -51,6 +52,14 @@ public class MapView extends View {
     private MapData map;
     private boolean touchable;
     private int heightLimit = Integer.MAX_VALUE;
+
+    /** 人物の顔を描いた範囲 */
+    private final RectF face = new RectF();
+    /** 移動先の候補(選んでいないときはnull) */
+    private List<EventLocation> targets;
+    private EventLocation from;
+    private EventLocation chosen;
+    private Consumer<EventLocation> onTarget;
 
     /** 指を置いた位置 */
     private float downX;
@@ -80,6 +89,32 @@ public class MapView extends View {
         dragging = false;
         moving = -1;
         invalidate();
+    }
+
+    /**
+     * 移動先を選ぶ間、候補を目立たせる。その間は、候補を押すこと以外の操作はできない
+     * @param from 今いる地域
+     * @param targets 候補
+     * @param chosen 決まっている移動先(移動しないときはnull)
+     */
+    void setTargets(EventLocation from, List<EventLocation> targets, EventLocation chosen,
+                    Consumer<EventLocation> onTarget) {
+        this.from = from;
+        this.targets = targets;
+        this.chosen = chosen;
+        this.onTarget = onTarget;
+        dragging = false;
+        moving = -1;
+        invalidate();
+    }
+
+    void clearTargets() {
+        targets = null;
+        invalidate();
+    }
+
+    private boolean isTarget(int index) {
+        return targets != null && targets.contains(map.places.get(index).location);
     }
 
     void setOption(Option option, boolean on) {
@@ -122,26 +157,24 @@ public class MapView extends View {
         if (map == null) {
             return;
         }
-        Bitmap back = isOn(Option.PICTURE) ? images.load(GameConst.MAP_PICTURE, 1) : map.terrain;
-        if (back != null) {
+        if (map.terrain != null) {
             paint.setAlpha(255);
             rect.set(0, 0, getWidth(), getHeight());
-            canvas.drawBitmap(back, null, rect, paint);
+            canvas.drawBitmap(map.terrain, null, rect, paint);
         }
         for (int[] road : map.roads) {
             drawRoad(canvas, road[0], road[1]);
         }
+        drawMove(canvas);
         for (int i = 0; i < map.places.size(); i++) {
             drawPlace(canvas, i);
         }
-        for (int i = 0; i < map.places.size(); i++) {
-            if (map.places.get(i).selected) {
-                drawLabel(canvas, i);
-            }
-        }
+        // 顔が地域名を隠さないように、地域名をあとから描く
+        face.setEmpty();
         if (isOn(Option.PERSON) && 0 <= map.personPlace) {
             drawPerson(canvas);
         }
+        drawLabels(canvas);
         if (dragging && moving < 0) {
             setStroke(getContext().getColor(R.color.map_mine), 2);
             rect.set(Math.min(downX, nowX), Math.min(downY, nowY),
@@ -152,6 +185,25 @@ public class MapView extends View {
         rect.set(0, 0, getWidth(), getHeight());
         rect.inset(1.5f * density, 1.5f * density);
         canvas.drawRect(rect, paint);
+    }
+
+    /** 決まっている移動先へ、太い線を引く */
+    private void drawMove(Canvas canvas) {
+        if (targets == null || chosen == null) {
+            return;
+        }
+        int start = -1;
+        int end = -1;
+        for (int i = 0; i < map.places.size(); i++) {
+            start = map.places.get(i).location == from ? i : start;
+            end = map.places.get(i).location == chosen ? i : end;
+        }
+        if (0 <= start && 0 <= end) {
+            setStroke(getContext().getColor(R.color.white), 8);
+            canvas.drawLine(viewX(start), viewY(start), viewX(end), viewY(end), paint);
+            setStroke(getContext().getColor(R.color.map_target), 5);
+            canvas.drawLine(viewX(start), viewY(start), viewX(end), viewY(end), paint);
+        }
     }
 
     private void drawRoad(Canvas canvas, int from, int to) {
@@ -191,6 +243,12 @@ public class MapView extends View {
             setFill(R.color.map_selected);
             canvas.drawCircle(x, y, 8.5f * density, paint);
         }
+        if (isTarget(index)) {
+            setFill(R.color.white);
+            canvas.drawCircle(x, y, 13 * density, paint);
+            setFill(R.color.map_target);
+            canvas.drawCircle(x, y, 11 * density, paint);
+        }
         setFill(R.color.white);
         canvas.drawCircle(x, y, 6 * density, paint);
         setFill(place.owner == MapData.Owner.MINE ? R.color.map_mine
@@ -212,8 +270,39 @@ public class MapView extends View {
         canvas.drawLine(x + size, y - size, x - size, y + size, paint);
     }
 
-    private void drawLabel(Canvas canvas, int index) {
-        MapData.Place place = map.places.get(index);
+    /** 地域の情報を出す。普段は選んだ地域だけ、「全表示」ならすべての地域 */
+    private void drawLabels(Canvas canvas) {
+        List<Integer> indexes = new ArrayList<>();
+        for (int i = 0; i < map.places.size(); i++) {
+            if (map.places.get(i).selected || isTarget(i)) {
+                indexes.add(0, i);
+            } else if (isOn(Option.ALL)) {
+                indexes.add(i);
+            }
+        }
+        paint.setTextSize((isOn(Option.ALL) ? 10 : 12) * getResources().getDisplayMetrics().scaledDensity);
+        List<String> texts = new ArrayList<>();
+        List<RectF> frames = new ArrayList<>();
+        for (int index : indexes) {
+            String text = isTarget(index) ? map.places.get(index).nameWithCountry(getContext())
+                    : labelOf(map.places.get(index));
+            if (!text.isEmpty()) {
+                texts.add(text);
+                frames.add(findFrame(index, text, frames));
+            }
+        }
+        // 選んだ地域の情報が一番上になるよう、後ろから描く
+        float padding = 3 * density;
+        for (int i = texts.size() - 1; 0 <= i; i--) {
+            RectF frame = frames.get(i);
+            setFill(R.color.panel);
+            canvas.drawRoundRect(frame, padding, padding, paint);
+            setFill(R.color.message_narrator);
+            canvas.drawText(texts.get(i), frame.left + padding, frame.top + padding / 2 - paint.ascent(), paint);
+        }
+    }
+
+    private String labelOf(MapData.Place place) {
         List<String> parts = new ArrayList<>();
         if (isOn(Option.LOCATION)) {
             parts.add(place.title);
@@ -227,25 +316,46 @@ public class MapView extends View {
         if (isOn(Option.TECHNIC)) {
             parts.add(getContext().getString(R.string.map_technic, place.technic));
         }
-        if (parts.isEmpty()) {
-            return;
-        }
-        String text = String.join(" / ", parts);
-        paint.setTextSize(12 * getResources().getDisplayMetrics().scaledDensity);
-        float padding = 4 * density;
+        return String.join(" / ", parts);
+    }
+
+    /** 地域の上、下、右、左のうち、ほかの情報や地域と一番重ならない場所を探す */
+    private RectF findFrame(int index, String text, List<RectF> others) {
+        float padding = 3 * density;
+        float gap = (isTarget(index) ? 14 : map.places.get(index).selected ? 12 : 8) * density;
         float width = paint.measureText(text) + padding * 2;
         float height = paint.getFontSpacing() + padding;
-        // 地域の上に出す。はみ出すときは内側に寄せる
-        float left = Math.max(0, Math.min(viewX(index) - width / 2, getWidth() - width));
-        float top = viewY(index) - 12 * density - height;
-        if (top < 0) {
-            top = viewY(index) + 12 * density;
+        float x = viewX(index);
+        float y = viewY(index);
+        float[][] corners = {{x - width / 2, y - gap - height}, {x - width / 2, y + gap},
+                {x + gap, y - height / 2}, {x - gap - width, y - height / 2}};
+        RectF best = null;
+        float min = Float.MAX_VALUE;
+        for (float[] corner : corners) {
+            // はみ出すときは内側に寄せる
+            float left = Math.max(0, Math.min(corner[0], getWidth() - width));
+            float top = Math.max(0, Math.min(corner[1], getHeight() - height));
+            RectF frame = new RectF(left, top, left + width, top + height);
+            float overlap = overlapOf(frame, face);
+            for (RectF other : others) {
+                overlap += overlapOf(frame, other);
+            }
+            float mark = 6 * density;
+            for (int i = 0; i < map.places.size(); i++) {
+                rect.set(viewX(i) - mark, viewY(i) - mark, viewX(i) + mark, viewY(i) + mark);
+                overlap += overlapOf(frame, rect);
+            }
+            if (overlap < min) {
+                min = overlap;
+                best = frame;
+            }
         }
-        rect.set(left, top, left + width, top + height);
-        setFill(R.color.panel);
-        canvas.drawRoundRect(rect, padding, padding, paint);
-        setFill(R.color.message_narrator);
-        canvas.drawText(text, left + padding, top + padding / 2 - paint.ascent(), paint);
+        return best;
+    }
+
+    private static float overlapOf(RectF a, RectF b) {
+        return Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left))
+                * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
     }
 
     private void drawPerson(Canvas canvas) {
@@ -253,10 +363,12 @@ public class MapView extends View {
         if (icon == null) {
             return;
         }
-        float size = 40 * density;
+        // 移動先を選ぶ間は、候補を隠さないように小さくする
+        float size = (targets == null ? 40 : 28) * density;
         float left = Math.min(viewX(map.personPlace) + 8 * density, getWidth() - size);
         float top = Math.min(viewY(map.personPlace) + 8 * density, getHeight() - size);
         rect.set(left, top, left + size, top + size);
+        face.set(rect);
         clip.reset();
         clip.addRoundRect(rect, 6 * density, 6 * density, Path.Direction.CW);
         canvas.save();
@@ -315,6 +427,15 @@ public class MapView extends View {
     public boolean onTouchEvent(MotionEvent event) {
         if (!touchable || map == null) {
             return false;
+        }
+        if (targets != null) {
+            if (event.getActionMasked() == MotionEvent.ACTION_UP) {
+                int nearest = findNearest(event.getX(), event.getY());
+                if (0 <= nearest && isTarget(nearest)) {
+                    onTarget.accept(map.places.get(nearest).location);
+                }
+            }
+            return true;
         }
         nowX = event.getX();
         nowY = event.getY();
@@ -386,6 +507,9 @@ public class MapView extends View {
         int nearest = -1;
         double min = 24 * density;
         for (int i = 0; i < map.places.size(); i++) {
+            if (targets != null && !isTarget(i)) {
+                continue;
+            }
             double range = Math.hypot(viewX(i) - x, viewY(i) - y);
             if (range <= min) {
                 min = range;

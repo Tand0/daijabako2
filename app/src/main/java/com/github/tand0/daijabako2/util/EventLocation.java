@@ -77,16 +77,16 @@ public class EventLocation extends Event {
 	}
 
 	/**
-	 * 技術力の所得
-	 * @return 技術力
+	 * 治安の所得
+	 * @return 治安
 	 */
 	public int getTecnic() {
 		return tecnic;
 	}
 
 	/**
-	 * 技術力の設定
-	 * @param tecnic 技術力
+	 * 治安の設定
+	 * @param tecnic 治安
 	 */
 	public void setTecnic(int tecnic) {
 		this.tecnic = tecnic;
@@ -106,7 +106,7 @@ public class EventLocation extends Event {
 	/** ロケーション情報 */
 	protected final Set<EventLocation> locationList = new TreeSet<EventLocation>();
 
-	/** 技術力 */
+	/** 治安 */
 	protected int tecnic;
 }
 

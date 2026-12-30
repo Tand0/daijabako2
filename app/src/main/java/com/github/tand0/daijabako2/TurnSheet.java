@@ -1,6 +1,7 @@
 package com.github.tand0.daijabako2;
 
 import android.app.Dialog;
+import android.content.DialogInterface;
 import android.os.Bundle;
 import android.view.View;
 
@@ -26,6 +27,19 @@ public abstract class TurnSheet extends BottomSheetDialogFragment {
         }
     }
 
+    @Override
+    public void onCreate(@Nullable Bundle state) {
+        super.onCreate(state);
+        game = new ViewModelProvider(requireActivity()).get(GameViewModel.class);
+    }
+
+    /** 「戻る」や、画面の外を押して閉じたとき */
+    @Override
+    public void onCancel(@NonNull DialogInterface dialog) {
+        super.onCancel(dialog);
+        game.sounds.play(Sounds.Kind.CANCEL);
+    }
+
     @NonNull
     @Override
     public Dialog onCreateDialog(@Nullable Bundle state) {
@@ -39,12 +53,19 @@ public abstract class TurnSheet extends BottomSheetDialogFragment {
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
-        game = new ViewModelProvider(requireActivity()).get(GameViewModel.class);
         game.getScreen().observe(getViewLifecycleOwner(), screen -> {
             if (!update(screen)) {
                 dismiss();
             }
         });
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        // 開く途中で画面が回転すると、少しだけ出た状態に戻されるので、開き直す
+        ((BottomSheetDialog) requireDialog()).getBehavior()
+                .setState(BottomSheetBehavior.STATE_EXPANDED);
     }
 
     /** 新しい内容を受け取る。もう開いていられないときはfalseを返す */

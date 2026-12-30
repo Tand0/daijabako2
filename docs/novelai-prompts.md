@@ -46,7 +46,6 @@ V5 FullにはUndesired Contentの欄がない。人物は`fully clothed`、全�
 |---|---|
 | dai2 | `no humans, scenery, fantasy kingdom, castle, warm sunrise, pale orange sky` |
 | dai3 | `no humans, scenery, fantasy kingdom, castle, night, dark blue sky, stars` |
-| map2 | `no humans, fantasy world map, parchment, mountains, forests, rivers, sea, top-down view` |
 
 タイトル文字はアプリ側で重ねる。「＞」「停止」などのボタンはMaterial Iconsを使う。
 

@@ -122,11 +122,11 @@
                                 android:text="@string/option_near" />
 
                             <com.google.android.material.chip.Chip
-                                android:id="@+id/map_picture"
+                                android:id="@+id/map_all"
                                 style="@style/Widget.Material3.Chip.Filter.Elevated"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="@string/option_picture" />
+                                android:text="@string/option_all" />
                         </com.google.android.material.chip.ChipGroup>
                     </HorizontalScrollView>
                 </androidx.constraintlayout.widget.ConstraintLayout>
@@ -272,7 +272,7 @@
                     android:layout_height="40dp"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:visibility="gone" />
+                    android:text="@string/sound" />
             </LinearLayout>
 
             <androidx.core.widget.NestedScrollView

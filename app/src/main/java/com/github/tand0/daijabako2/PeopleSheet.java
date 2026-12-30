@@ -15,7 +15,7 @@ import java.util.Collections;
 import java.util.List;
 
 /** 仲間の一覧。押すと1人の画面が開く */
-public class PeopleSheet extends TurnSheet {
+public class PeopleSheet extends MapSheet {
 
     private final Adapter adapter = new Adapter();
 
@@ -25,7 +25,7 @@ public class PeopleSheet extends TurnSheet {
         RecyclerView list = view.findViewById(R.id.people_list);
         list.setLayoutManager(new LinearLayoutManager(requireContext()));
         list.setAdapter(adapter);
-        view.findViewById(R.id.people_close).setOnClickListener(v -> dismiss());
+        game.sounds.onClick(view.findViewById(R.id.people_close), Sounds.Kind.CANCEL, v -> dismiss());
         return view;
     }
 
@@ -68,7 +68,8 @@ public class PeopleSheet extends TurnSheet {
             holder.name.setText(getString(R.string.person_place, data.name, PersonSheet.placeOf(requireContext(), data)));
             holder.action.setText(PersonSheet.actionOf(requireContext(), data));
             holder.power.setText(getString(R.string.person_power, data.hp, data.mp, data.str));
-            holder.itemView.setOnClickListener(v -> PersonSheet.create(data.name).open(getParentFragmentManager()));
+            game.sounds.onClick(holder.itemView, Sounds.Kind.OK,
+                    v -> PersonSheet.create(data.name).open(getParentFragmentManager()));
         }
 
         @Override

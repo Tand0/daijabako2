@@ -578,23 +578,27 @@ public class State {
 			writeText(out,message.getMiniEventFileName());
 			writeText(out,message.getBigEventFileName());
 		}
+		for (EventPerson person : persons) {
+			out.writeInt(d.getContryList().indexOf(person.getToContry()));
+		}
 	}
 	
 	/**
 	 * 途中経過の読み込み。run()より前に呼ぶこと。
 	 * 失敗したときは中途半端な状態になっているので、このオブジェクトは使わないこと。
 	 * @param in 読み込み元
+	 * @param hasToContry 外交の相手が書かれているか。古い保存にはない
 	 * @throws IOException 読み込めない場合
 	 */
-	public void restore(DataInputStream in) throws IOException {
+	public void restore(DataInputStream in,boolean hasToContry) throws IOException {
 		try {
-			restoreAll(in);
+			restoreAll(in,hasToContry);
 		} catch (RuntimeException e) {
 			throw new IOException("途中経過の内容が正しくありません",e);
 		}
 	}
 	
-	private void restoreAll(DataInputStream in) throws IOException {
+	private void restoreAll(DataInputStream in,boolean hasToContry) throws IOException {
 		readIndexes(in,allLocationList,d.getLocationSet());
 		List<EventLocation> locations = new ArrayList<EventLocation>(d.getLocationSet());
 		List<EventPerson> persons = getAllPersonList();
@@ -639,6 +643,11 @@ public class State {
 		for (int i = 0 ; i < size ; i++) {
 			messageList.add(new Message(
 					Message.TYPE.valueOf(in.readUTF()),readText(in),readText(in),readText(in)));
+		}
+		if (hasToContry) {
+			for (EventPerson person : persons) {
+				person.setToContry(readItem(in,d.getContryList()));
+			}
 		}
 		restored = true;
 	}
@@ -755,6 +764,9 @@ public class State {
 			bQueue.put(()->{
 				if (canOrder(person)) {
 					person.setSelection(selection);
+					if (!selection.isDiplomacy()) {
+						person.setToContry(null);
+					}
 					d.invokeMovePersion(person);
 				}
 			});
@@ -777,6 +789,27 @@ public class State {
 						&& ((toLocation == null)
 							|| person.getLocation().getLocationSet().contains(toLocation))) {
 					person.setToLocation(toLocation);
+				}
+			});
+		} catch (InterruptedException e) {
+			e.printStackTrace();
+		}
+	}
+	
+	/**
+	 * 1人の外交の相手を決める
+	 * @param person 自国の人
+	 * @param contry 相手の国(おまかせのときはnull)
+	 */
+	public void setToContry(EventPerson person,EventContry contry) {
+		try {
+			bQueue.put(()->{
+				if (canOrder(person)
+						&& (person.getSelection() != null)
+						&& person.getSelection().isDiplomacy()
+						&& ((contry == null)
+							|| ((contry != person.getContry()) && contry.isAlive()))) {
+					person.setToContry(contry);
 				}
 			});
 		} catch (InterruptedException e) {
@@ -1013,7 +1046,7 @@ public class State {
 				fromEventList.remove(fromTarget);
 			}
 		}
-		//地域に技術力を配布する
+		//地域に治安を配布する
 		for (EventLocation fromEvent : d.getLocationSet()) {
 			fromEvent.setTecnic(rand.nextInt(80) + 20);
 		}
@@ -1135,6 +1168,7 @@ public class State {
 		//
 		// 動作内容
 		person.setSelection(sd);
+		person.setToContry(null);
 		//
 		// 移動先決定
 		d.invokeMovePersion(person);
@@ -1157,10 +1191,19 @@ public class State {
 			return;
 		}
 		// ↑までで行動決定
+		//
+		// 仮想敵国の設定。外交では、選んだ国を相手にする
+		boolean diplomacy = myPerson.getSelection().isDiplomacy();
+		EventContry enemyContry = diplomacy ? myPerson.getToContry() : null;
+		if ((enemyContry == null) || !enemyContry.isAlive()) {
+			enemyContry = this.d.getEnemyContry(myContry);
+		}
+		//
 		// 行動内容をイベントに追加
 		addMessage(
 				myPerson.getContry().getTitle() + "所属:"
-				+ myPerson.getTitle() + "は「"
+				+ myPerson.getTitle() + "は"
+				+ (diplomacy && (enemyContry != null) ? enemyContry.getTitle() + "に" : "") + "「"
 				+ myPerson.getSelection().title + "」した%b");
 		//
 		// mpの消費
@@ -1172,8 +1215,6 @@ public class State {
 			return;
 		}
 		//
-		// 仮想敵国の設定
-		EventContry enemyContry = this.d.getEnemyContry(myContry);
 		if (enemyContry == null) {
 			addMessage("%aに敵はいなかった%b");// もう世界征服してまんがな
 			return;
@@ -1297,7 +1338,7 @@ public class State {
 		// 生産フェーズ(増える)
 		if ((myPerson.getSelection().move == 5)
 				&& (80 - myPerson.getStr() < myPerson.getLocation().getTecnic())) {
-			// 技術力が低いと仲間は増えません
+			// 治安が低いと仲間は増えません
 			List<EventPerson> friendList =
 					myPerson.getContry().getPersonList().stream()
 					.filter(son->!son.isAlive())
@@ -1311,7 +1352,7 @@ public class State {
 				vsPerson.setLocation(myPerson.getLocation());
 				addMessage("%aは" + vsPerson + "を" + myPerson.getLocation() + "で仲間にした");
 				//
-				// 技術力は人が引っこ抜かれるので減ります
+				// 治安は人が引っこ抜かれるので減ります
 				// その地域の技術を減らす
 				myPerson.getLocation().setTecnic(myPerson.getLocation().getTecnic()-40);
 			}
@@ -1327,7 +1368,7 @@ public class State {
 		// お金
 		myContry.setMoney(myContry.getMoney() + money);
 		//
-		// 技術力
+		// 治安
 		myPerson.getLocation().setTecnic(myPerson.getLocation().getTecnic() + tec);
 		//
 		// 友好度調整
@@ -1540,7 +1581,7 @@ public class State {
 	private EventContry myContry;
 
 	/** 人物情報 */
-	private EventPerson myPerson;
+	EventPerson myPerson;
 	
 	/** スピードアップ */
 	private int speedUpFlag;

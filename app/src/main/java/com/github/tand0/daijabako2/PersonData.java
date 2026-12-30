@@ -1,5 +1,6 @@
 package com.github.tand0.daijabako2;
 
+import com.github.tand0.daijabako2.util.EventContry;
 import com.github.tand0.daijabako2.util.EventLocation;
 import com.github.tand0.daijabako2.util.EventPerson;
 import com.github.tand0.daijabako2.util.SelectionData;
@@ -25,6 +26,10 @@ final class PersonData {
     final SelectionData selection;
     /** 移動先(移動しないときはnull) */
     final EventLocation toLocation;
+    /** 外交の相手の国(おまかせのときはnull) */
+    final EventContry toContry;
+    final EventContry contry;
+    final int contryNumber;
     /** 移動できる地域 */
     final List<EventLocation> nextLocations;
     /** 決まっている行動をするためのMPがあるか */
@@ -42,6 +47,9 @@ final class PersonData {
         str = person.getStr();
         selection = person.getSelection();
         toLocation = person.getToLocation() == location ? null : person.getToLocation();
+        toContry = person.getToContry();
+        contry = person.getContry();
+        contryNumber = contry.getContryNumber();
         nextLocations = location == null
                 ? new ArrayList<>() : new ArrayList<>(location.getLocationSet());
         enoughMp = selection == null || person.hasEnoughMp(selection);
@@ -54,6 +62,11 @@ final class PersonData {
             list.add(new PersonData(person));
         }
         return list;
+    }
+
+    /** 外交の相手を選べるか */
+    boolean isDiplomacy() {
+        return selection != null && selection.isDiplomacy();
     }
 
     /** 移動先を選べるか */

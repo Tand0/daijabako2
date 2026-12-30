@@ -18,6 +18,8 @@ final class TableData {
         final EventContry contry;
         final String title;
         final int persons;
+        /** 生きている人がいるか */
+        final boolean alive;
         final int money;
         /** 自分で動かす国か */
         final boolean mine;
@@ -29,6 +31,7 @@ final class TableData {
             this.contry = contry;
             title = contry.getTitle();
             persons = contry.getArivePersonList().size();
+            alive = contry.isAlive();
             money = contry.getMoney();
             mine = contry.isPc();
             locations = new ArrayList<>(contry.getLocationSet());

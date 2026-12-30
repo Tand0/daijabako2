@@ -12,6 +12,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.PopupMenu;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -81,23 +82,17 @@ public class MainActivity extends AppCompatActivity {
         orderButton = findViewById(R.id.order);
 
         game = new ViewModelProvider(this).get(GameViewModel.class);
-        nextButton.setOnClickListener(v -> game.action(State.ACTION_TYPE.IGNRE));
-        speedButton.setOnClickListener(v -> game.action(State.ACTION_TYPE.SPEED_UP));
-        orderButton.setOnClickListener(v -> new OrderSheet().open(getSupportFragmentManager()));
+        game.sounds.onClick(nextButton, Sounds.Kind.OK, v -> game.action(State.ACTION_TYPE.IGNRE));
+        game.sounds.onClick(speedButton, Sounds.Kind.OK, v -> game.action(State.ACTION_TYPE.SPEED_UP));
+        game.sounds.onClick(orderButton, Sounds.Kind.OK, v -> new OrderSheet().open(getSupportFragmentManager()));
         tablesButton = findViewById(R.id.tables);
-        tablesButton.setOnClickListener(v -> new TablesSheet().open(getSupportFragmentManager()));
+        game.sounds.onClick(tablesButton, Sounds.Kind.OK, v -> new TablesSheet().open(getSupportFragmentManager()));
         autoButton = findViewById(R.id.auto);
         peopleButton = findViewById(R.id.people);
-        peopleButton.setOnClickListener(v -> new PeopleSheet().open(getSupportFragmentManager()));
-        findViewById(R.id.start_continue).setOnClickListener(v -> game.continueGame());
-        findViewById(R.id.start_new).setOnClickListener(v -> confirmNewGame());
-        MaterialButton soundButton = findViewById(R.id.sound);
-        soundButton.setVisibility(game.bgm.isAvailable() ? View.VISIBLE : View.GONE);
-        soundButton.setText(game.bgm.isEnabled() ? R.string.sound_on : R.string.sound_off);
-        soundButton.setOnClickListener(v -> {
-            game.bgm.setEnabled(!game.bgm.isEnabled());
-            soundButton.setText(game.bgm.isEnabled() ? R.string.sound_on : R.string.sound_off);
-        });
+        game.sounds.onClick(peopleButton, Sounds.Kind.OK, v -> new PeopleSheet().open(getSupportFragmentManager()));
+        game.sounds.onClick(findViewById(R.id.start_continue), Sounds.Kind.OK, v -> game.continueGame());
+        game.sounds.onClick(findViewById(R.id.start_new), Sounds.Kind.OK, v -> confirmNewGame());
+        game.sounds.onClick(findViewById(R.id.sound), Sounds.Kind.OK, this::chooseSound);
         // 音量ボタンで、いつも音楽の大きさが変わるようにする
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         setUpMap();
@@ -148,12 +143,36 @@ public class MainActivity extends AppCompatActivity {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
+    /** 音楽と操作音の、あり/なしを切り替える */
+    private void chooseSound(View anchor) {
+        PopupMenu menu = new PopupMenu(this, anchor);
+        // 曲のファイルを入れずに作ったアプリでは、音楽は選べない
+        if (game.bgm.isAvailable()) {
+            menu.getMenu().add(0, 0, 0, R.string.sound_bgm).setCheckable(true).setChecked(game.bgm.isEnabled());
+        }
+        menu.getMenu().add(0, 1, 1, R.string.sound_click).setCheckable(true).setChecked(game.sounds.isEnabled());
+        menu.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == 0) {
+                game.bgm.setEnabled(!game.bgm.isEnabled());
+            } else {
+                game.sounds.setEnabled(!game.sounds.isEnabled());
+            }
+            game.sounds.play(item.isChecked() ? Sounds.Kind.CANCEL : Sounds.Kind.OK);
+            return true;
+        });
+        menu.show();
+    }
+
     private void confirmNewGame() {
         new MaterialAlertDialogBuilder(this)
                 .setMessage(R.string.new_game_message)
                 .setPositiveButton(R.string.start_new,
-                        (dialog, which) -> game.action(State.ACTION_TYPE.IGNRE))
-                .setNegativeButton(R.string.new_game_cancel, null)
+                        (dialog, which) -> {
+                            game.sounds.play(Sounds.Kind.OK);
+                            game.action(State.ACTION_TYPE.IGNRE);
+                        })
+                .setNegativeButton(R.string.new_game_cancel, (dialog, which) -> dialog.cancel())
+                .setOnCancelListener(dialog -> game.sounds.play(Sounds.Kind.CANCEL))
                 .show();
     }
 
@@ -191,13 +210,14 @@ public class MainActivity extends AppCompatActivity {
         setUpOption(R.id.map_member, MapView.Option.MEMBER);
         setUpOption(R.id.map_technic, MapView.Option.TECHNIC);
         setUpOption(R.id.map_near, MapView.Option.NEAR);
-        setUpOption(R.id.map_picture, MapView.Option.PICTURE);
+        setUpOption(R.id.map_all, MapView.Option.ALL);
     }
 
     /** 画面の回転後に選択が復元されたときも、リスナー経由でマップに伝わる */
     private void setUpOption(int chipId, MapView.Option option) {
         Chip chip = findViewById(chipId);
         mapView.setOption(option, chip.isChecked());
+        game.sounds.onClick(chip, Sounds.Kind.OK, v -> { });
         chip.setOnCheckedChangeListener((view, checked) -> mapView.setOption(option, checked));
     }
 
@@ -219,7 +239,7 @@ public class MainActivity extends AppCompatActivity {
         tablesButton.setVisibility(screen.tables == null ? View.GONE : View.VISIBLE);
         autoButton.setEnabled(playing);
         autoButton.setText(screen.auto ? R.string.auto_on : R.string.auto_off);
-        autoButton.setOnClickListener(v -> game.action(screen.auto
+        game.sounds.onClick(autoButton, screen.auto ? Sounds.Kind.CANCEL : Sounds.Kind.OK, v -> game.action(screen.auto
                 ? State.ACTION_TYPE.EXTRNAL_TURNSTART : State.ACTION_TYPE.EXTRNAL_TURNEND));
         // 自動の間は触らなくても進むので、画面が消えないようにする
         autoButton.setKeepScreenOn(screen.auto && playing);
@@ -227,12 +247,12 @@ public class MainActivity extends AppCompatActivity {
         if (screen.phase == Screen.Phase.END) {
             turnButton.setVisibility(View.VISIBLE);
             turnButton.setText(R.string.restart);
-            turnButton.setOnClickListener(v -> game.restart());
+            game.sounds.onClick(turnButton, Sounds.Kind.OK, v -> game.restart());
         } else {
             turnButton.setVisibility(
                     screen.phase == Screen.Phase.MY_TURN ? View.VISIBLE : View.INVISIBLE);
             turnButton.setText(R.string.turn_end);
-            turnButton.setOnClickListener(v -> game.action(State.ACTION_TYPE.TURN_END));
+            game.sounds.onClick(turnButton, Sounds.Kind.OK, v -> game.action(State.ACTION_TYPE.TURN_END));
         }
 
         if (screen.phase == Screen.Phase.TITLE) {

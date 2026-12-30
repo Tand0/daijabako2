@@ -75,7 +75,9 @@ keyPassword=...
 | 勝ち | `win.mp3` | [Medieval: Rejoicing](https://opengameart.org/content/medieval-rejoicing) | `Rejoicing_0.mp3` |
 | 負け | `lose.mp3` | [Fantasy: Lament for a Warrior's Soul](https://opengameart.org/content/fantasy-lament-for-a-warriors-soul) | `Lament_for_a_Warriors_Soul_REUPLOAD.mp3` |
 
-どれもRandomMind氏の作品で、ライセンスは[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/deed.ja)です。
+ボタンの操作音(`app/src/main/res/raw/`)は自作で、ほかのソースと同じライセンスです。
+
+上の曲はどれもRandomMind氏の作品で、ライセンスは[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/deed.ja)です。
 
 ## 画像について
 

@@ -49,6 +49,73 @@ public class StateSaveTest {
         assertThrows(IOException.class, () -> restore(new State(null, load()), broken));
     }
 
+    @Test
+    public void 外交の相手も保存され_相手のない古い保存も読める() throws Exception {
+        Player player = new Player(null);
+        player.play();
+        State state = new State(null, load());
+        restore(state, player.middle);
+        EventContry partner = state.getData().getContryList().get(2);
+        EventPerson person = state.getData().getContryList().get(0).getPersonList().get(0);
+        person.setToContry(partner);
+        byte[] data = save(state);
+
+        State copy = new State(null, load());
+        restore(copy, data);
+        assertEquals(partner.getTitle(), copy.getData().getContryList().get(0).getPersonList().get(0)
+                .getToContry().getTitle());
+
+        // 前の版の保存には、最後にある相手の国の番号(1人4バイト)がない
+        int people = state.getData().getContryList().stream().mapToInt(c -> c.getPersonList().size()).sum();
+        State old = new State(null, load());
+        DataInputStream in = new DataInputStream(new ByteArrayInputStream(
+                Arrays.copyOf(data, data.length - people * 4)));
+        old.restore(in, false);
+        assertEquals(0, in.available());
+        assertEquals(state.getTurn(), old.getTurn());
+    }
+
+    @Test
+    public void 外交は選んだ国に効き_MPは決めた値で増減する() throws Exception {
+        Player player = new Player(null);
+        player.play();
+        for (int target = 1; target <= 4; target++) {
+            State state = new State(null, load());
+            restore(state, player.middle);
+            EventContry mine = state.getData().getContryList().get(0);
+            EventContry partner = state.getData().getContryList().get(target);
+            for (EventContry contry : state.getData().getContryList()) {
+                Arrays.fill(contry.getLike(), 10);
+                EventPerson first = contry.getPersonList().get(0);
+                first.setHp(50);
+            }
+            mine.setMoney(1000);
+            EventPerson person = mine.getPersonList().get(0);
+            person.setMp(50);
+            person.setSelection(SelectionData.getSignatureToSelectionData(SelectionData.SG.HN));
+            person.setToLocation(null);
+            person.setToContry(partner);
+            // 戦闘で友好度が変わらないように、ほかの国の人を離す
+            EventLocation away = person.getLocation().getLocationSet().iterator().next();
+            state.getData().getContryList().stream().filter(c -> c != mine)
+                    .flatMap(c -> c.getPersonList().stream())
+                    .filter(p -> p.getLocation() == person.getLocation())
+                    .forEach(p -> p.setLocation(away));
+            state.myPerson = person;
+            state.invokePerson();
+            for (EventContry contry : state.getData().getContryList()) {
+                if (contry == partner) {
+                    assertEquals(30, contry.getLike()[mine.getContryNumber()]);
+                } else if (contry != mine) {
+                    assertTrue(contry.getLike()[mine.getContryNumber()] <= 15);
+                }
+            }
+            assertEquals(50 - 5 + Math.min(person.getStr(), 5), person.getMp());
+        }
+        int[] mp = Arrays.stream(SelectionData.DATA).mapToInt(data -> data.mp).toArray();
+        assertArrayEquals(new int[]{0, -20, -5, 5, -20, -20, -5, -5, -5, 100}, mp);
+    }
+
     private static XMLData load() throws IOException {
         try (InputStream in = Files.newInputStream(Paths.get("src/main/assets/" + GameConst.DATA_XML))) {
             return new XMLData(in);
@@ -63,7 +130,7 @@ public class StateSaveTest {
 
     private static void restore(State state, byte[] data) throws IOException {
         DataInputStream in = new DataInputStream(new ByteArrayInputStream(data));
-        state.restore(in);
+        state.restore(in, true);
         assertEquals("読み残しがある", 0, in.available());
     }
 

@@ -13,14 +13,14 @@
     <string name="map_description">マップ。自分のターンに、タップで地域を選び、なぞって動かせます</string>
     <string name="map_legend"><font color="#D32F2F">●</font>自国　<font color="#1565C0">●</font>他国　<font color="#424242">●</font>空き地　<font color="#F9A825">●</font>選択中　×人がいる(<font color="#7B1FA2">×</font>戦闘)</string>
     <string name="map_member">自国%1$d人・他国%2$d人</string>
-    <string name="map_technic">技術力%1$d</string>
+    <string name="map_technic">治安%1$d</string>
     <string name="option_person">人物</string>
     <string name="option_location">地域</string>
     <string name="option_country">国名</string>
     <string name="option_member">人数</string>
-    <string name="option_technic">技術力</string>
+    <string name="option_technic">治安</string>
     <string name="option_near">近接</string>
-    <string name="option_picture">絵地図</string>
+    <string name="option_all">全表示</string>
     <string name="order">行動</string>
     <string name="order_title">%1$sの行動方針(お金%2$d)</string>
     <string name="order_applied">この割合で行動が決まっています</string>
@@ -41,7 +41,7 @@
         <item>自国内を守りに動く。</item>
         <item>他国の地域を攻める。</item>
         <item>敵のいない地域へ移る。</item>
-        <item>人と技術力を増やす。</item>
+        <item>人を増やし、治安を上げる。</item>
         <item>お金を集める。</item>
         <item>他国にお金を求める。</item>
         <item>他国と仲良くなる。</item>
@@ -57,9 +57,13 @@
     <string name="person_move">%1$s → %2$s</string>
     <string name="person_short_mp">%1$s(MP不足)</string>
     <string name="person_power">HP%1$d　MP%2$d　STR%3$d</string>
-    <string name="person_detail">所属: %1$s\nお金: %2$d\n住所: %3$s(技術力%4$d)\nHP: %5$d　MP: %6$d\nSTR(強さ): %7$d</string>
+    <string name="person_detail">所属: %1$s\nお金: %2$d\n住所: %3$s(治安%4$d)\nHP: %5$d　MP: %6$d\nSTR(強さ): %7$d</string>
     <string name="person_select">行動: %1$s ▼</string>
-    <string name="person_to">移動先: %1$s ▼</string>
+    <string name="person_to">移動先(マップの<font color="#E91E63">●</font>を押しても選べます)</string>
+    <string name="person_partner">相手の国</string>
+    <string name="person_partner_auto">おまかせ(友好度がいちばん低い国)</string>
+    <string name="person_partner_like">%1$s(相手からの友好度 %2$d)</string>
+    <string name="place_country">%1$s(%2$s)</string>
     <string name="person_stay">移動しない</string>
     <string name="person_cost">%1$s MP%2$+d</string>
     <string name="person_warning">MPが足りないので、この行動は失敗します</string>
@@ -80,7 +84,7 @@
     <string name="table_mine_description">%1$sを自分で動かす</string>
     <string name="table_country">地域%1$d　人数%2$d　お金%3$d\n友好度: %4$s</string>
     <string name="table_like">%1$s %2$d</string>
-    <string name="table_place">%1$s　技術力%2$d　自国%3$d人　他国%4$d人</string>
+    <string name="table_place">%1$s　治安%2$d　自国%3$d人　他国%4$d人</string>
     <string name="table_person">%1$s　%2$s\n%3$s</string>
     <!-- 並びはTablesSheet.Tableと同じ -->
     <string-array name="table_tabs">
@@ -94,7 +98,7 @@
     <string-array name="table_sorts">
         <item>元の順</item>
         <item>国ごと</item>
-        <item>技術力の高い順</item>
+        <item>治安の良い順</item>
         <item>自国の人数の多い順</item>
         <item>他国の人数の多い順</item>
     </string-array>
@@ -104,6 +108,7 @@
     <string name="start_new">最初から</string>
     <string name="new_game_message">最初から始めますか?\n新しいゲームの1ターン目が始まると、前の続きは消えます。</string>
     <string name="new_game_cancel">やめる</string>
-    <string name="sound_on">音楽: あり</string>
-    <string name="sound_off">音楽: なし</string>
+    <string name="sound">音の設定</string>
+    <string name="sound_bgm">音楽</string>
+    <string name="sound_click">操作音</string>
 </resources>

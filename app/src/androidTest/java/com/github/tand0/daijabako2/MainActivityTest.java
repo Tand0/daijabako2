@@ -19,6 +19,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
+import android.widget.RadioGroup;
 import android.widget.TextView;
 
 import androidx.test.core.app.ApplicationProvider;
@@ -198,8 +199,6 @@ public class MainActivityTest {
             scenario.onActivity(a -> {
                 bgm[0] = game(a).bgm;
                 enabled[0] = bgm[0].isEnabled();
-                assertEquals(bgm[0].isAvailable(),
-                        a.findViewById(R.id.sound).getVisibility() == View.VISIBLE);
             });
             assumeTrue("曲のファイルがない", bgm[0].isAvailable());
             try {
@@ -207,9 +206,9 @@ public class MainActivityTest {
                 waitForMusic(bgm[0], Bgm.Track.TITLE, true);
                 pressUntil(scenario, Screen.Phase.MY_TURN);
                 waitForMusic(bgm[0], Bgm.Track.TURN, true);
-                scenario.onActivity(a -> a.findViewById(R.id.sound).performClick());
+                scenario.onActivity(a -> bgm[0].setEnabled(false));
                 waitForMusic(bgm[0], Bgm.Track.TURN, false);
-                scenario.onActivity(a -> a.findViewById(R.id.sound).performClick());
+                scenario.onActivity(a -> bgm[0].setEnabled(true));
                 waitForMusic(bgm[0], Bgm.Track.TURN, true);
 
                 MainActivity[] activity = new MainActivity[1];
@@ -484,9 +483,36 @@ public class MainActivityTest {
                     && order.people.get(0).toLocation == next);
             scenario.onActivity(a -> {
                 View view = a.getSupportFragmentManager().findFragmentByTag("PersonSheet").requireView();
-                assertTrue(((TextView) view.findViewById(R.id.person_to)).getText().toString()
-                        .contains(next.getTitle()));
+                assertTrue(checked(view).startsWith(next.getTitle()));
+                assertEquals(person.get().nextLocations.size() + 1,
+                        ((ViewGroup) view.findViewById(R.id.person_choices)).getChildCount());
+                // 移動先を選ぶ間も、マップは見えている
+                assertFalse(Rect.intersects(screenRect(a.findViewById(R.id.map_panel)), screenRect(view)));
             });
+
+            // マップの印を押しても選べる。候補でない地域は選べない
+            EventLocation last = person.get().nextLocations.get(person.get().nextLocations.size() - 1);
+            state[0].setToLocation(person.get().person, null);
+            waitForOrder(scenario, order -> order.people.get(0).toLocation == null);
+            tapMap(scenario, person.get().location);
+            tapMap(scenario, last);
+            waitForOrder(scenario, order -> order.people.get(0).toLocation == last);
+            assertEquals(Sounds.Kind.OK, sounds(scenario).last);
+
+            // 外交では、相手の国を選べる
+            SelectionData friend = SelectionData.getSignatureToSelectionData(SelectionData.SG.HN);
+            state[0].setSelection(person.get().person, friend);
+            waitForOrder(scenario, order -> order.people.get(0).selection == friend);
+            EventContry partner = state[0].getData().getContryList().get(2);
+            scenario.onActivity(a -> {
+                ViewGroup choices = a.getSupportFragmentManager().findFragmentByTag("PersonSheet")
+                        .requireView().findViewById(R.id.person_choices);
+                assertEquals(5, choices.getChildCount());
+                choices.getChildAt(2).performClick();
+            });
+            waitForOrder(scenario, order -> order.people.get(0).toContry == partner);
+            scenario.onActivity(a -> assertTrue(checked(a.getSupportFragmentManager()
+                    .findFragmentByTag("PersonSheet").requireView()).startsWith(partner.getTitle())));
 
             // 休憩では移動しない。移動先も選べない
             state[0].setSelection(person.get().person, rest);
@@ -494,9 +520,13 @@ public class MainActivityTest {
             SystemClock.sleep(300);
             waitForOrder(scenario, order -> order.people.get(0).selection == rest
                     && order.people.get(0).toLocation == null);
-            scenario.onActivity(a -> assertEquals(View.GONE,
-                    a.getSupportFragmentManager().findFragmentByTag("PersonSheet").requireView()
-                            .findViewById(R.id.person_to).getVisibility()));
+            waitForOrder(scenario, order -> order.people.get(0).toContry == null);
+            scenario.onActivity(a -> {
+                View view = a.getSupportFragmentManager().findFragmentByTag("PersonSheet").requireView();
+                assertEquals(0, ((ViewGroup) view.findViewById(R.id.person_choices)).getChildCount());
+                view.findViewById(R.id.person_close).performClick();
+            });
+            assertEquals(Sounds.Kind.CANCEL, sounds(scenario).last);
         }
     }
 
@@ -678,6 +708,92 @@ public class MainActivityTest {
         } catch (InterruptedException e) {
             throw new AssertionError(e);
         }
+    }
+
+    @Test
+    public void 一覧を開いたままマップを見て選べる() {
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            pressUntil(scenario, Screen.Phase.MY_TURN);
+            waitForLayout(scenario);
+            scenario.onActivity(a -> {
+                state(a).action(Collections.emptyList(), null);
+                a.findViewById(R.id.tables).performClick();
+            });
+            SystemClock.sleep(1000);
+            scenario.onActivity(a -> {
+                // 一覧は、マップと切り替えボタンに重ならない
+                Rect map = screenRect(a.findViewById(R.id.map_panel));
+                Rect sheet = screenRect(tables(a));
+                assertFalse(map + " " + sheet, Rect.intersects(map, sheet));
+                assertTrue(200 * a.getResources().getDisplayMetrics().density < sheet.height());
+
+                // 一覧の外側を押すと、マップに伝わる
+                MapView view = a.findViewById(R.id.map);
+                Rect place = screenRect(view);
+                View outside = tables(a).getRootView()
+                        .findViewById(com.google.android.material.R.id.touch_outside);
+                long now = SystemClock.uptimeMillis();
+                for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+                    MotionEvent event = MotionEvent.obtain(now, now, action,
+                            place.left + view.viewX(3), place.top + view.viewY(3), 0);
+                    outside.dispatchTouchEvent(event);
+                    event.recycle();
+                }
+            });
+            waitForMap(scenario, map -> selected(map).size() == 1 && map.places.get(3).selected);
+
+            // 行を押しても一覧は開いたままで、マップの選択が変わる
+            scenario.onActivity(a -> {
+                TabLayout tabs = tables(a).findViewById(R.id.table_tabs);
+                tabs.selectTab(tabs.getTabAt(TablesSheet.Table.ALL.ordinal()));
+            });
+            SystemClock.sleep(500);
+            scenario.onActivity(a -> ((RecyclerView) tables(a).findViewById(R.id.table_list))
+                    .getChildAt(0).performClick());
+            waitForMap(scenario, map -> selected(map).size() == 1 && map.places.get(0).selected);
+            scenario.onActivity(a -> assertTrue(tables(a).isShown()));
+        }
+    }
+
+    private static String checked(View view) {
+        RadioGroup group = view.findViewById(R.id.person_choices);
+        return ((TextView) group.findViewById(group.getCheckedRadioButtonId())).getText().toString();
+    }
+
+    private static Sounds sounds(ActivityScenario<MainActivity> scenario) {
+        Sounds[] sounds = new Sounds[1];
+        scenario.onActivity(a -> sounds[0] = game(a).sounds);
+        return sounds[0];
+    }
+
+    /** 人物の画面を開いたまま、マップの地域を押す */
+    private static void tapMap(ActivityScenario<MainActivity> scenario, EventLocation location) {
+        scenario.onActivity(a -> {
+            MapView view = a.findViewById(R.id.map);
+            Rect rect = screenRect(view);
+            List<MapData.Place> places = game(a).getScreen().getValue().map.places;
+            int index = 0;
+            while (places.get(index).location != location) {
+                index++;
+            }
+            View outside = a.getSupportFragmentManager().findFragmentByTag("PersonSheet").requireView()
+                    .getRootView().findViewById(com.google.android.material.R.id.touch_outside);
+            long now = SystemClock.uptimeMillis();
+            for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+                MotionEvent event = MotionEvent.obtain(now, now, action,
+                        rect.left + view.viewX(index), rect.top + view.viewY(index), 0);
+                outside.dispatchTouchEvent(event);
+                event.recycle();
+            }
+        });
+        SystemClock.sleep(200);
+    }
+
+    private static Rect screenRect(View view) {
+        int[] position = new int[2];
+        view.getLocationOnScreen(position);
+        return new Rect(position[0], position[1],
+                position[0] + view.getWidth(), position[1] + view.getHeight());
     }
 
     /** 最後のメッセージが指定の文になるまで「＞」を押す */

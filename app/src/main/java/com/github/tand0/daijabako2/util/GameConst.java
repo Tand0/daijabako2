@@ -25,9 +25,6 @@ public final class GameConst {
 	/** 背景／移動フェーズ */
 	public static final String BACK_MOVE = "img/dai3.webp";
 
-	/** マップの絵(自動生成の地形の代わりに表示できる) */
-	public static final String MAP_PICTURE = "img/map2.webp";
-
 	/** 汎用の顔が入ったフォルダー */
 	public static final String COMMON_FACES = "img/common";
 

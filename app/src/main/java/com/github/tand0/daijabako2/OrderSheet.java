@@ -41,12 +41,12 @@ public class OrderSheet extends TurnSheet {
             View plus = row.findViewById(R.id.order_plus);
             minus.setContentDescription(getString(R.string.order_minus, data.title));
             plus.setContentDescription(getString(R.string.order_plus, data.title));
-            minus.setOnClickListener(v -> change(index, -1));
-            plus.setOnClickListener(v -> change(index, 1));
+            game.sounds.onClick(minus, Sounds.Kind.OK, v -> change(index, -1));
+            game.sounds.onClick(plus, Sounds.Kind.OK, v -> change(index, 1));
             rows.addView(row);
         }
-        view.findViewById(R.id.order_apply).setOnClickListener(v -> apply());
-        view.findViewById(R.id.order_close).setOnClickListener(v -> dismiss());
+        game.sounds.onClick(view.findViewById(R.id.order_apply), Sounds.Kind.OK, v -> apply());
+        game.sounds.onClick(view.findViewById(R.id.order_close), Sounds.Kind.CANCEL, v -> dismiss());
         return view;
     }
 

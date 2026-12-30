@@ -201,6 +201,22 @@ public class EventPerson extends Event {
 	}
 	
 	/**
+	 * 外交の相手の国の取得
+	 * @return 国。おまかせのときはnull
+	 */
+	public EventContry getToContry() {
+		return toContry;
+	}
+	
+	/**
+	 * 外交の相手の国の設定
+	 * @param toContry 国。おまかせのときはnull
+	 */
+	void setToContry(EventContry toContry) {
+		this.toContry = toContry;
+	}
+	
+	/**
 	 * STRの設定
 	 * @param str STR
 	 */
@@ -246,5 +262,8 @@ public class EventPerson extends Event {
 	
 	/** 移動先 */
 	private EventLocation toLocation;
+	
+	/** 外交の相手の国。おまかせのときはnull */
+	private EventContry toContry;
 }
 
