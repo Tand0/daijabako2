@@ -108,6 +108,9 @@
     <string name="choose_start">%1$sの続きがあるじゃば。\nどちらで始めるじゃば?</string>
     <string name="start_continue">続きから</string>
     <string name="start_new">最初から</string>
+    <string name="privacy">プライバシーポリシー</string>
+    <string name="privacy_url" translatable="false">https://github.com/Tand0/daijabako2/blob/master/docs/privacy-policy.md</string>
+    <string name="privacy_error">ブラウザーで次のページを開いてください。\n%1$s</string>
     <string name="new_game_message">最初から始めますか?\n新しいゲームの1ターン目が始まると、前の続きは消えます。\n\n敵の強さ</string>
     <string name="new_game_cancel">やめる</string>
     <string name="sound">音の設定</string>

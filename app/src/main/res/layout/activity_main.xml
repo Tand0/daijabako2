@@ -237,6 +237,16 @@
                         android:layout_marginHorizontal="4dp"
                         android:text="@string/start_continue" />
                 </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/privacy"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/privacy"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
             </LinearLayout>
         </FrameLayout>
 

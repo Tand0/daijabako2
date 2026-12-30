@@ -1,8 +1,11 @@
 package com.github.tand0.daijabako2;
 
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Typeface;
 import android.media.AudioManager;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
@@ -93,6 +96,7 @@ public class MainActivity extends AppCompatActivity {
         game.sounds.onClick(peopleButton, Sounds.Kind.OK, v -> new PeopleSheet().open(getSupportFragmentManager()));
         game.sounds.onClick(findViewById(R.id.start_continue), Sounds.Kind.OK, v -> game.continueGame());
         game.sounds.onClick(findViewById(R.id.start_new), Sounds.Kind.OK, v -> chooseLevel());
+        game.sounds.onClick(findViewById(R.id.privacy), Sounds.Kind.OK, v -> openPrivacyPolicy());
         game.sounds.onClick(findViewById(R.id.sound), Sounds.Kind.OK, this::chooseSound);
         // 音量ボタンで、いつも音楽の大きさが変わるようにする
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
@@ -104,6 +108,19 @@ public class MainActivity extends AppCompatActivity {
             game.finishCredits();
         });
         game.getScreen().observe(this, this::show);
+    }
+
+    /** プライバシーポリシーをブラウザーで開く。アプリ自身は通信しない */
+    private void openPrivacyPolicy() {
+        String url = getString(R.string.privacy_url);
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (ActivityNotFoundException e) {
+            new MaterialAlertDialogBuilder(this)
+                    .setMessage(getString(R.string.privacy_error, url))
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show();
+        }
     }
 
     @Override
@@ -292,6 +309,8 @@ public class MainActivity extends AppCompatActivity {
         noticeView.setVisibility(noticeView.length() == 0 ? View.GONE : View.VISIBLE);
 
         findViewById(R.id.start_buttons).setVisibility(
+                screen.phase == Screen.Phase.TITLE ? View.VISIBLE : View.GONE);
+        findViewById(R.id.privacy).setVisibility(
                 screen.phase == Screen.Phase.TITLE ? View.VISIBLE : View.GONE);
         findViewById(R.id.start_continue).setVisibility(screen.saved != null ? View.VISIBLE : View.GONE);
         titleView.setText(screen.title);

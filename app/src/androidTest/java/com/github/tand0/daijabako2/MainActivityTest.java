@@ -12,6 +12,9 @@ import static org.junit.Assert.fail;
 import static org.junit.Assume.assumeTrue;
 
 import android.app.ActivityManager;
+import android.app.Instrumentation;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.graphics.Rect;
 import android.graphics.drawable.BitmapDrawable;
 import android.os.SystemClock;
@@ -101,6 +104,30 @@ public class MainActivityTest {
             SystemClock.sleep(50);
         }
         fail("ゲームのスレッドが終わらない");
+    }
+
+    @Test
+    public void 初期画面からプライバシーポリシーを開ける() {
+        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        IntentFilter filter = new IntentFilter(Intent.ACTION_VIEW);
+        filter.addDataScheme("https");
+        filter.addDataAuthority("github.com", null);
+        // ブラウザーは実際には開かず、開こうとしたことだけを確かめる
+        Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(filter, null, true);
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            waitForPhase(scenario, Screen.Phase.TITLE);
+            scenario.onActivity(a -> {
+                View button = a.findViewById(R.id.privacy);
+                assertEquals(View.VISIBLE, button.getVisibility());
+                assertTrue("ボタン全体が画面に見えている", button.getGlobalVisibleRect(new Rect()));
+                button.performClick();
+            });
+            assertEquals(1, monitor.getHits());
+            pressUntil(scenario, Screen.Phase.MY_TURN);
+            scenario.onActivity(a -> assertEquals(View.GONE, a.findViewById(R.id.privacy).getVisibility()));
+        } finally {
+            instrumentation.removeMonitor(monitor);
+        }
     }
 
     @Test
