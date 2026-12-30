@@ -13,6 +13,9 @@ public final class GameConst {
 	/** マップの高さ(地域の座標の範囲) */
 	public static final int WINDOW_MAP_Y = 145;
 
+	/** ゲームデータ(assetsからの相対パス) */
+	public static final String DATA_XML = "xml/data.xml";
+
 	/** ミニイベント／死んだ */
 	public static final String EVENT_DEAD = "img/dead.webp";
 

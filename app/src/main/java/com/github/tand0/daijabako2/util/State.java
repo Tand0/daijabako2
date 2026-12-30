@@ -124,9 +124,11 @@ public class State {
 	/**
 	 * コンストラクタ
 	 * @param view 画面
+	 * @param data 読み込み済みのゲームデータ。ゲーム中に書き換わるので使い回さないこと
 	 */
-	public State(GameView view) {
+	public State(GameView view,XMLData data) {
 		this.view = view;
+		this.d = data;
 		this.targetLocationList = new ArrayList<EventLocation>();
 		this.personMoveList =  new ArrayList<EventPerson>();
 		this.contryMoveList = new ArrayList<EventContry>();
@@ -145,7 +147,6 @@ public class State {
 		turnEndFlag = false;
 		skipTurnFlag = false;
 		speedUpFlag = 0;
-	    d = new XMLData();
 		//
 	    view.createFrame(this);
 		//

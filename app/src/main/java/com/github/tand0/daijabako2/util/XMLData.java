@@ -1,6 +1,7 @@
 package com.github.tand0.daijabako2.util;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -12,7 +13,6 @@ import java.util.TreeSet;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
-import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
 
@@ -29,25 +29,18 @@ import org.xml.sax.SAXException;
  */
 public class XMLData {
 	
-	/** データの読み込み */
-	public XMLData() {
-		DocumentBuilderFactory factory;
-		DocumentBuilder        builder;
+	/**
+	 * データの読み込み
+	 * @param in data.xmlの内容。閉じるのは呼び出し側で行う
+	 * @throws IOException 読み込めない場合や、XMLとして正しくない場合
+	 */
+	public XMLData(InputStream in) throws IOException {
 		try {
-			factory = DocumentBuilderFactory.newInstance();
-			builder = factory.newDocumentBuilder();
-			factory.setIgnoringElementContentWhitespace(true);
-			factory.setIgnoringComments(true);
-			factory.setValidating(true);
-			Node root    = builder.parse("src/main/config/xml/data.xml");
+			Node root = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(in);
 			Set<String> sameNameChek = new TreeSet<String>();
 			invokeLoop(root,null,sameNameChek);
-		} catch (ParserConfigurationException e0) {
-			System.out.println(e0.getMessage());
-		} catch (SAXException e1){
-			System.out.println(e1.getMessage());
-		} catch (IOException e2) {
-			System.out.println(e2.getMessage());
+		} catch (ParserConfigurationException | SAXException e) {
+			throw new IOException("data.xmlを解析できません",e);
 		}
 	}
 	/**
