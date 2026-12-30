@@ -36,7 +36,7 @@ final class MapData {
         final int enemies;
         /** いる人の名前。行動中の人、自国の人の順に選ぶ(だれもいないときはnull) */
         final String person;
-        /** 2つ以上の国の人がいて、戦闘になる場所か */
+        /** 同盟国ではない国の人どうしがいて、戦闘になる場所か */
         final boolean battle;
 
         private Place(EventLocation location, State state, EventContry mine) {
@@ -49,7 +49,7 @@ final class MapData {
             EventContry holder = null;
             int friends = 0;
             int enemies = 0;
-            int countries = 0;
+            List<EventContry> countries = new ArrayList<>();
             EventPerson shown = null;
             for (EventContry contry : state.getData().getContryList()) {
                 if (holder == null && contry.getLocationSet().contains(location)) {
@@ -66,7 +66,9 @@ final class MapData {
                         }
                     }
                 }
-                countries += 0 < count ? 1 : 0;
+                if (0 < count) {
+                    countries.add(contry);
+                }
                 if (contry == mine) {
                     friends += count;
                 } else {
@@ -76,14 +78,17 @@ final class MapData {
             this.friends = friends;
             this.enemies = enemies;
             person = shown == null ? null : shown.getTitle();
-            battle = 2 <= countries;
+            // 同盟国どうしは戦わない
+            battle = countries.stream().anyMatch(a -> countries.stream()
+                    .anyMatch(b -> a != b && a.getAlly() != b));
             country = holder == null ? null : holder.getTitle();
             owner = holder == null ? Owner.NONE : holder == mine ? Owner.MINE : Owner.OTHER;
         }
 
         /** 地域名。どこかの国の領土なら、国名も付ける */
         String nameWithCountry(Context context) {
-            return country == null ? title : context.getString(R.string.place_country, title, country);
+            String name = TableData.nameWithKind(context, location);
+            return country == null ? name : context.getString(R.string.place_country, name, country);
         }
     }
 

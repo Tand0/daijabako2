@@ -167,7 +167,8 @@ public class EventPerson extends Event {
 	 * @return 治安
 	 */
 	public int getNeedTecnic() {
-		return 80 - str + 1;
+		int need = 80 - str + 1;
+		return (location != null) && (location.getKind() == EventLocation.KIND.CITY) ? need - 20 : need;
 	}
 	
 	/**

@@ -17,6 +17,8 @@ public class EventLocation extends Event {
 	 */
 	public EventLocation(Element element,Set<String> sameNameChek) {
 		super(element,sameNameChek);
+		String kind = element.getAttribute("kind");
+		this.kind = kind.equals("") ? KIND.NONE : KIND.valueOf(kind);
 	}
 	
 	/**
@@ -96,6 +98,31 @@ public class EventLocation extends Event {
 			this.tecnic = 100;
 		}
 	}
+	
+	/** 地域の特色 */
+	public enum KIND {
+		/** なし */
+		NONE,
+		/** 砦。持ち主の国の人が受けるダメージが半分になる */
+		FORT,
+		/** 豊かな土地。ターンごとのお金が多い */
+		RICH,
+		/** 都。仲間を増やすために必要な治安が低い */
+		CITY,
+		/** 森。休憩での回復が多い */
+		FOREST
+	}
+	
+	/**
+	 * 地域の特色の取得
+	 * @return 特色
+	 */
+	public KIND getKind() {
+		return kind;
+	}
+	
+	/** 地域の特色 */
+	private final KIND kind;
 	
 	/** x */
 	protected int x;

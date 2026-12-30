@@ -29,14 +29,11 @@ public class OrderSheet extends TurnSheet {
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup parent, Bundle state) {
         View view = inflater.inflate(R.layout.sheet_order, parent, false);
         rows = view.findViewById(R.id.order_rows);
-        String[] hints = getResources().getStringArray(R.array.order_hints);
         for (int i = 0; i < SelectionData.DATA.length; i++) {
             int index = i;
             SelectionData data = SelectionData.DATA[i];
             View row = inflater.inflate(R.layout.row_order, rows, false);
             ((TextView) row.findViewById(R.id.order_name)).setText(data.title);
-            ((TextView) row.findViewById(R.id.order_hint)).setText(
-                    getString(R.string.order_hint, hints[i], data.mp));
             View minus = row.findViewById(R.id.order_minus);
             View plus = row.findViewById(R.id.order_plus);
             minus.setContentDescription(getString(R.string.order_minus, data.title));
@@ -99,11 +96,18 @@ public class OrderSheet extends TurnSheet {
         boolean edited = !Arrays.equals(now, order.getRates());
         ((TextView) view.findViewById(R.id.order_state)).setText(
                 sum == 0 ? R.string.order_zero : edited ? R.string.order_edited : R.string.order_applied);
+        String[] hints = getResources().getStringArray(R.array.order_hints);
         for (int i = 0; i < now.length; i++) {
             View row = rows.getChildAt(i);
             ((TextView) row.findViewById(R.id.order_rate)).setText(String.valueOf(now[i]));
             ((TextView) row.findViewById(R.id.order_result)).setText(getString(R.string.order_result,
                     sum == 0 ? 0 : Math.round(now[i] * 100f / sum), order.getMembers(i)));
+            // 治安の増減は、人や相手の国によって違うので、仲間全員の範囲で出す
+            SelectionData data = SelectionData.DATA[i];
+            int min = order.people.stream().mapToInt(p -> p.forecast.getTecnicMin(data)).min().orElse(0);
+            int max = order.people.stream().mapToInt(p -> p.forecast.getTecnicMax(data)).max().orElse(0);
+            ((TextView) row.findViewById(R.id.order_hint)).setText(getString(R.string.order_hint,
+                    hints[i], data.mp, PersonData.technicText(requireContext(), min, max)).trim());
             row.findViewById(R.id.order_minus).setEnabled(0 < now[i]);
             row.findViewById(R.id.order_plus).setEnabled(now[i] < MAX_RATE);
         }

@@ -141,6 +141,7 @@ public class State {
 				.flatMap(contry->contry.getPersonList().stream())
 				.collect(Collectors.toList());
 		this.dataId = createDataId();
+		this.brain = new Brain(this,rand);
 		this.targetLocationList = new ArrayList<EventLocation>();
 		this.personMoveList =  new ArrayList<EventPerson>();
 		this.contryMoveList = new ArrayList<EventContry>();
@@ -273,6 +274,8 @@ public class State {
 			addMessage(Message.TYPE.NAL,"ナレーヌ「ターン " + turn + " 開始します」");
 			this.contryMoveList.addAll(d.getContryList());
 			myContry = null;
+			checkAlly();
+			leaveCornered();
 			now = NOW.SELECT_CONT_PRE; 
 			break;
 		case SELECT_CONT_PRE:
@@ -404,8 +407,8 @@ public class State {
 			// 表データの更新
 			view.updateTableValue();
 			// 結果表示(自国にして表示)
-			myContry = this.d.getContryList().get(0);
-			myContry.setPc(true);
+			myContry = this.d.getContryList().stream()
+					.filter(contry->contry.isPc()).findFirst().orElse(this.d.getContryList().get(0));
 			view.showBase(this.bigEvent,true,false);
 			break;
 		default:
@@ -603,23 +606,29 @@ public class State {
 			out.writeInt(d.getContryList().indexOf(person.getContry()));
 			out.writeInt(person.getEventTurn());
 		}
+		out.writeUTF(level.name());
+		for (EventContry contry : d.getContryList()) {
+			out.writeInt(d.getContryList().indexOf(contry.getAlly()));
+			out.writeBoolean(contry.expanded);
+		}
 	}
 	
 	/**
 	 * 途中経過の読み込み。run()より前に呼ぶこと。
 	 * 失敗したときは中途半端な状態になっているので、このオブジェクトは使わないこと。
 	 * @param in 読み込み元
+	 * @param hasLevel 難しさと同盟国が書かれているか。前の版の保存にはない
 	 * @throws IOException 読み込めない場合
 	 */
-	public void restore(DataInputStream in) throws IOException {
+	public void restore(DataInputStream in,boolean hasLevel) throws IOException {
 		try {
-			restoreAll(in);
+			restoreAll(in,hasLevel);
 		} catch (RuntimeException e) {
 			throw new IOException("途中経過の内容が正しくありません",e);
 		}
 	}
 	
-	private void restoreAll(DataInputStream in) throws IOException {
+	private void restoreAll(DataInputStream in,boolean hasLevel) throws IOException {
 		readIndexes(in,allLocationList,d.getLocationSet());
 		List<EventLocation> locations = new ArrayList<EventLocation>(d.getLocationSet());
 		List<EventPerson> persons = allPersonList;
@@ -669,6 +678,13 @@ public class State {
 			person.setToContry(readItem(in,d.getContryList()));
 			moveContry(person,d.getContryList().get(in.readInt()));
 			person.setEventTurn(in.readInt());
+		}
+		if (hasLevel) {
+			level = LEVEL.valueOf(in.readUTF());
+			for (EventContry contry : d.getContryList()) {
+				contry.setAlly(readItem(in,d.getContryList()));
+				contry.expanded = in.readBoolean();
+			}
 		}
 		restored = true;
 	}
@@ -748,7 +764,7 @@ public class State {
 				}
 				//
 				// 行動を決め直す(収入はターンの先頭で済んでいるので増やさない)
-				decideSelection();
+				myContry.getArivePersonList().forEach(person->thinkingTimeOne(person));
 				//
 				// テーブルに反映
 				view.updateTableValue();
@@ -842,13 +858,14 @@ public class State {
 	
 	/**
 	 * 自分で動かす国かどうかを切り替える
-	 * @param contry 国。１つ目の国は必ず自分で動かすので、切り替えられない
+	 * @param contry 国。自分で動かす国がなくなる切り替えはできない
 	 * @param pcFlag 自分で動かすときtrue
 	 */
 	public void setPc(EventContry contry,boolean pcFlag) {
 		try {
 			bQueue.put(()->{
-				if ((now == NOW.SELECT_CONT_WAIT) && (contry != d.getContryList().get(0))) {
+				if ((now == NOW.SELECT_CONT_WAIT) && (pcFlag || d.getContryList().stream()
+						.anyMatch(other->(other != contry) && other.isPc()))) {
 					contry.setPc(pcFlag);
 				}
 			});
@@ -1221,14 +1238,20 @@ public class State {
 		//
 		//支配地域の国の数に技術を足した分だけお金を増やす
 		int money = myContry.getMoney()
+				+ (int)myContry.getLocationSet().stream()
+						.filter(e->e.getKind() == EventLocation.KIND.RICH).count() * RICH_MONEY
 				+ (myContry.getLocationSet().stream().mapToInt(e->e.getTecnic()).sum()/10);//補正付き
 		myContry.setMoney(money);
 		//
 		decideSelection();
 	}
 	
-	/** 生きている人にランダムに行動を配布 */
+	/** 生きている人の行動を決める。自分で動かす国は割合に従い、ほかの国は状況を見て決める */
 	protected void decideSelection() {
+		if (!myContry.isPc()) {
+			brain.decide(myContry,level);
+			return;
+		}
 		this.myContry.getArivePersonList().stream().forEachOrdered(person->thinkingTimeOne(person));
 	}
 	
@@ -1274,7 +1297,9 @@ public class State {
 			// 増える方向のものは実行できる
 			// MPがない場合は休憩する
 			sd = SelectionData.getSignatureToSelectionData(SelectionData.SG.SL);
-		} else if (!person.getContry().getLocationSet().contains(person.getLocation())) {
+		} else if (!person.getContry().getLocationSet().contains(person.getLocation())
+				&& ((person.getContry().getAlly() == null)
+					|| !person.getContry().getAlly().getLocationSet().contains(person.getLocation()))) {
 			// 敵国にいるなら
 			// 自動的に戦うを選択
 			sd = SelectionData.getSignatureToSelectionData(SelectionData.SG.FT);
@@ -1317,6 +1342,10 @@ public class State {
 					: "%aは治安が足りないので、「" + title + "」をやめて休憩する(治安"
 							+ myPerson.getLocation().getTecnic()
 							+ "/必要" + myPerson.getNeedTecnic() + ")");
+			if (shortage == EventPerson.Shortage.TECNIC) {
+				addMessage("%aは休憩がてら見回りをした。" + myPerson.getLocation() + "の治安が上がった");
+				myPerson.getLocation().setTecnic(myPerson.getLocation().getTecnic() + PATROL_TECNIC);
+			}
 			myPerson.setSelection(SelectionData.getSignatureToSelectionData(SelectionData.SG.SL));
 			myPerson.setToLocation(null);
 			myPerson.setToContry(null);
@@ -1382,6 +1411,9 @@ public class State {
 		//
 		// まずは移動
 		EventLocation toLocation = this.myPerson.getToLocation();
+		if (isBetraying(myPerson)) {
+			breakAlly(myContry);
+		}
 		if (toLocation != null) {
 			addMessage("%aは " + this.myPerson.getLocation() + " から " + toLocation + " へ移動した");
 			this.myPerson.setLocation(toLocation);
@@ -1390,22 +1422,11 @@ public class State {
 		//
 		//攻撃フェーズ
 		// まず敵を探す
-		List<EventPerson> vsPersonList =
-				d.getContryList().stream()
-				.filter(contry->contry != myPerson.getContry()) // 自国は除く
-				.flatMap(cont->cont.getArivePersonList().stream())
-				.filter(person->0 < person.getHp())
-				.filter(person->person.getLocation() == myPerson.getLocation())
-				.collect(Collectors.toList());
+		List<EventPerson> vsPersonList = getFoes(myContry,myPerson.getLocation());
 		if ( ! vsPersonList.isEmpty()) {
 			// 敵の人からもっとも弱いやつを探す
-			EventPerson vsPerson = vsPersonList.get(0); // 選択なし対策
-			for (EventPerson targetPerson : vsPersonList) {
-				if ((0 < targetPerson.getHp())
-						&& (targetPerson.getHp() <= vsPerson.getHp())) {
-					vsPerson = targetPerson; // 最もHPの低いやつを優先して叩く
-				}
-			}
+			EventPerson vsPerson = getWeakest(vsPersonList);
+			boolean guarded = isGuarded(vsPerson,myPerson.getLocation());
 			// 敵の自国の友好度を-2減らす
 			vsPerson.getContry().getLike()[myPerson.getContry().getContryNumber()]
 					+= - 2;
@@ -1415,13 +1436,17 @@ public class State {
 			
 			// 他国でその場所に人がいるか確認
 			int dummage = rand.nextInt(30) + 10 + myPerson.getStr();
+			if (guarded) {
+				addMessage(vsPerson + "は砦に守られている");
+				dummage /= 2;
+			}
 			vsPerson.setHp(vsPerson.getHp() - dummage);
 			//
 			addMessage("%aは" + vsPerson + "に" + dummage + "のダメージを与えた!残("
 					+ vsPerson.getHp() + ")",GameConst.EVENT_ATTACK,null);
 			int tuika = myPerson.getSelection().move;
 			if ((1 <= tuika) && (tuika <= 4)) {
-				tuika = rand.nextInt(20) + 1 + myPerson.getStr()*2;
+				tuika = (rand.nextInt(20) + 1 + myPerson.getStr()*2) / (guarded ? 2 : 1);
 				// とどめのときは残HPを超えるダメージもそのまま表示する(演出)
 				vsPerson.setHp(vsPerson.getHp() - tuika);
 				addMessage("攻撃選択による追加" + tuika + "のダメージを与えた!残("
@@ -1434,18 +1459,14 @@ public class State {
 								+ vsPerson + "は力尽きた",GameConst.EVENT_DEAD,null);
 				//
 				// もう一度敵を探す(その土地の敵が全滅しているか確認)
-				vsPersonList =
-						d.getContryList().stream()
-						.filter(contry->contry != myPerson.getContry()) // 自国は除く
-						.flatMap(cont->cont.getArivePersonList().stream())
-						.filter(person->person.isAlive())
-						.filter(person->person.getLocation() == myPerson.getLocation())
-						.collect(Collectors.toList());
+				vsPersonList = getFoes(myContry,myPerson.getLocation());
 			}
 		}
 		if (vsPersonList.isEmpty()) {
 			//もしいなければ
-			if (!myPerson.getContry().getLocationSet().contains(myPerson.getLocation())) {
+			if (!myPerson.getContry().getLocationSet().contains(myPerson.getLocation())
+					&& ((myContry.getAlly() == null)
+						|| !myContry.getAlly().getLocationSet().contains(myPerson.getLocation()))) {
 				// 自国にその土地を含んでいないなら以下を実行
 				//
 				List<EventContry> enemyContryList = d.getContryList().stream()
@@ -1476,16 +1497,7 @@ public class State {
 					+ myPerson.getLocation().getTecnic() + "/必要" + needTecnic + ")");
 		} else if (myPerson.getSelection().move == 5) {
 			// 治安が低いと仲間は増えません
-			List<EventPerson> friendList =
-					myPerson.getContry().getPersonList().stream()
-					.filter(son->!son.isAlive())
-					.collect(Collectors.toList());
-			// どの国の仲間にもなれる人は、ほかの国の人でも候補に入れる
-			allPersonList.stream()
-					.filter(son->son.isWanderer() && !son.isAlive() && (son.getContry() != myContry))
-					.forEach(friendList::add);
-			//
-			//
+			List<EventPerson> friendList = getFriendCandidates(myContry);
 			if (friendList.isEmpty()) {
 				addMessage("仲間にできる人が、もう残っていなかった");
 			} else {
@@ -1499,14 +1511,16 @@ public class State {
 				//
 				// 治安は人が引っこ抜かれるので減ります
 				// その地域の技術を減らす
-				myPerson.getLocation().setTecnic(myPerson.getLocation().getTecnic()-40);
+				myPerson.getLocation().setTecnic(myPerson.getLocation().getTecnic()-GROW_TECNIC);
 			}
 		}
 		
 		//
 		// ステータス変更
 		// ここでHP消費
-		myPerson.setHp(myPerson.getHp() + this.myPerson.getSelection().hp);
+		myPerson.setHp(myPerson.getHp() + this.myPerson.getSelection().hp
+				+ ((myPerson.getSelection().signature == SelectionData.SG.SL)
+						&& (myPerson.getLocation().getKind() == EventLocation.KIND.FOREST) ? FOREST_HP : 0));
 		//
 		// ここでMP消費
 		myPerson.setMp(myPerson.getMp() + mp); 
@@ -1542,6 +1556,232 @@ public class State {
 				}
 			}
 		}
+		if (diplomacy) {
+			makeAlly(myContry,enemyContry);
+		}
+	}
+	
+	/**
+	 * その地域にいる、戦う相手
+	 * @param contry 自国
+	 * @param location 地域
+	 * @return 自国と同盟国以外の、生きている人
+	 */
+	List<EventPerson> getFoes(EventContry contry,EventLocation location) {
+		return d.getContryList().stream()
+				.filter(other->(other != contry) && (other != contry.getAlly()))
+				.flatMap(other->other.getArivePersonList().stream())
+				.filter(person->person.getLocation() == location)
+				.collect(Collectors.toList());
+	}
+	
+	/** 最もHPの低い人。いなければnull */
+	private static EventPerson getWeakest(List<EventPerson> list) {
+		EventPerson weakest = null;
+		for (EventPerson person : list) {
+			if ((weakest == null) || (person.getHp() <= weakest.getHp())) {
+				weakest = person;
+			}
+		}
+		return weakest;
+	}
+	
+	/** 自国の砦にいて、受けるダメージが半分になるか？ */
+	private boolean isGuarded(EventPerson person,EventLocation location) {
+		return (location.getKind() == EventLocation.KIND.FORT)
+				&& person.getContry().getLocationSet().contains(location);
+	}
+	
+	/**
+	 * 「移動」の行動で攻撃したときのダメージ
+	 * @return 最小と最大
+	 */
+	int[] getDamageRange(EventPerson person,EventPerson foe,EventLocation location) {
+		int half = isGuarded(foe,location) ? 2 : 1;
+		return new int[] {
+				(10 + person.getStr()) / half + (1 + person.getStr() * 2) / half,
+				(39 + person.getStr()) / half + (20 + person.getStr() * 2) / half};
+	}
+	
+	/** 新しく仲間にできる人 */
+	List<EventPerson> getFriendCandidates(EventContry contry) {
+		return allPersonList.stream()
+				.filter(person->!person.isAlive()
+						&& ((person.getContry() == contry) || person.isWanderer()))
+				.collect(Collectors.toList());
+	}
+	
+	/** 同盟国の領土を選んで攻めようとしているか？ */
+	private boolean isBetraying(EventPerson person) {
+		EventContry ally = person.getContry().getAlly();
+		return (ally != null) && (person.getSelection() != null)
+				&& (person.getSelection().signature == SelectionData.SG.FT)
+				&& (person.getToLocation() != null)
+				&& ally.getLocationSet().contains(person.getToLocation());
+	}
+	
+	/** たがいの友好度の合計 */
+	private static int getLikeSum(EventContry a,EventContry b) {
+		return a.getLike()[b.getContryNumber()] + b.getLike()[a.getContryNumber()];
+	}
+	
+	/** 領土のある国の数。1国になると決着がつく */
+	long countContry() {
+		return d.getContryList().stream()
+				.filter(contry->!contry.getLocationSet().isEmpty()).count();
+	}
+	
+	/** たがいの友好度の平均が100を超えたら、同盟を結ぶ。結べるのは1国だけ */
+	private void makeAlly(EventContry a,EventContry b) {
+		if ((a.getAlly() == null) && (b.getAlly() == null) && a.isAlive() && b.isAlive()
+				&& (ALLY_LIKE * 2 < getLikeSum(a,b)) && (2 < countContry())) {
+			a.setAlly(b);
+			b.setAlly(a);
+			addMessage(Message.TYPE.NAL,"ナレーヌ「" + a.getTitle() + "と" + b.getTitle() + "が同盟を結びました！」");
+			addMessage(Message.TYPE.NAL,"ナレーヌ「これで、おたがいに攻めることはありません」");
+		}
+	}
+	
+	/** 同盟国を裏切る。どの国からも嫌われる */
+	private void breakAlly(EventContry traitor) {
+		EventContry ally = traitor.getAlly();
+		traitor.setAlly(null);
+		ally.setAlly(null);
+		for (EventContry contry : d.getContryList()) {
+			if (contry != traitor) {
+				contry.getLike()[traitor.getContryNumber()] -= contry == ally ? 100 : 30;
+			}
+		}
+		traitor.getLike()[ally.getContryNumber()] -= 50;
+		addMessage(Message.TYPE.NAL,"ナレーヌ「" + traitor.getTitle() + "が、同盟国の" + ally.getTitle() + "を裏切りました！」");
+		addMessage(Message.TYPE.NAL,"ナレーヌ「どの国からも、冷たい目で見られています……」");
+	}
+	
+	/**
+	 * 最後の1か所に追い込まれているか？
+	 * 始めはどの国も1か所なので、2か所以上から減ったか、空き地がなくなったときだけ
+	 * @param contry 国
+	 * @return 追い込まれているならtrue
+	 */
+	boolean isCornered(EventContry contry) {
+		return (contry.getLocationSet().size() == 1) && (contry.expanded
+				|| d.getLocationSet().stream().allMatch(l->d.getLocationToContry(l) != null));
+	}
+	
+	/** ターンの始めに、最後の1か所に追い込まれた国から1人ずつ去る。最後の1人は残る */
+	void leaveCornered() {
+		for (EventContry contry : d.getContryList()) {
+			contry.expanded |= 2 <= contry.getLocationSet().size();
+			List<EventPerson> people = contry.getArivePersonList();
+			if (isCornered(contry) && (1 < people.size())) {
+				EventPerson person = people.get(rand.nextInt(people.size()));
+				person.setHp(-1);
+				addMessage(Message.TYPE.NAL,"ナレーヌ「" + contry.getTitle() + "は最後の1か所に追い込まれ、"
+						+ person.getTitle() + "が去っていきました」");
+			}
+		}
+	}
+	
+	/** ターンの始めに、続けられない同盟を終わらせる */
+	private void checkAlly() {
+		for (EventContry contry : d.getContryList()) {
+			EventContry ally = contry.getAlly();
+			if (ally == null) {
+				continue;
+			}
+			String reason = null;
+			if (!contry.isAlive() || !ally.isAlive()) {
+				reason = "国に人がいなくなったので";
+			} else if (countContry() <= 2) {
+				reason = "残りが2国になったので";
+			} else if (getLikeSum(contry,ally) < ALLY_LIKE) {
+				reason = "仲が悪くなったので";
+			}
+			if (reason != null) {
+				contry.setAlly(null);
+				ally.setAlly(null);
+				addMessage(Message.TYPE.NAL,"ナレーヌ「" + reason + "、" + contry.getTitle() + "と"
+						+ ally.getTitle() + "の同盟は終わりました」");
+			}
+		}
+	}
+	
+	/**
+	 * 1人の行動の結果を予想する。State Threadから呼ぶこと。
+	 * @param person 人
+	 * @return 予想
+	 */
+	public Forecast getForecast(EventPerson person) {
+		EventContry contry = person.getContry();
+		int number = contry.getContryNumber();
+		boolean candidate = !getFriendCandidates(contry).isEmpty();
+		int[] min = new int[SelectionData.DATA.length];
+		int[] max = new int[SelectionData.DATA.length];
+		for (int i = 0 ; i < min.length ; i++) {
+			SelectionData data = SelectionData.DATA[i];
+			List<EventContry> partners = new ArrayList<EventContry>();
+			if (!data.isDiplomacy()) {
+				EventContry enemy = d.getEnemyContry(contry);
+				if (enemy != null) {
+					partners.add(enemy);
+				}
+			} else if ((person.getToContry() != null) && person.getToContry().isAlive()) {
+				partners.add(person.getToContry());
+			} else {
+				d.getContryList().stream()
+						.filter(other->(other != contry) && other.isAlive()).forEach(partners::add);
+			}
+			int extra = 0;
+			if (data.signature == SelectionData.SG.AD) {
+				if (person.getShortage(data) == EventPerson.Shortage.TECNIC) {
+					min[i] = PATROL_TECNIC;
+					max[i] = PATROL_TECNIC;
+					continue;
+				}
+				extra = candidate ? -GROW_TECNIC : 0;
+			}
+			for (int j = 0 ; j < partners.size() ; j++) {
+				int tec = extra + (0 < partners.get(j).getLike()[number] ? data.tecA : data.tecB);
+				min[i] = j == 0 ? tec : Math.min(min[i],tec);
+				max[i] = j == 0 ? tec : Math.max(max[i],tec);
+			}
+		}
+		//
+		SelectionData now = person.getSelection();
+		EventPerson foe = null;
+		int[] damage = new int[2];
+		boolean guarded = false;
+		String capture = null;
+		String betrayed = null;
+		int[] likes = null;
+		if ((now != null) && now.canChooseLocation() && (person.getLocation() != null)) {
+			EventLocation place = person.getToLocation() == null ? person.getLocation() : person.getToLocation();
+			EventContry owner = d.getLocationToContry(place);
+			boolean traitor = isBetraying(person);
+			betrayed = traitor ? contry.getAlly().getTitle() : null;
+			foe = getWeakest(getFoes(contry,place));
+			if (traitor) {
+				List<EventPerson> list = getFoes(contry,place);
+				contry.getAlly().getArivePersonList().stream()
+						.filter(p->p.getLocation() == place).forEach(list::add);
+				foe = getWeakest(list);
+			}
+			if (foe != null) {
+				damage = getDamageRange(person,foe,place);
+				guarded = isGuarded(foe,place);
+			} else if ((owner != contry) && ((owner == null) || traitor || (owner != contry.getAlly()))) {
+				capture = place.getTitle();
+			}
+		} else if ((now != null) && now.isDiplomacy()) {
+			likes = new int[d.getContryList().size()];
+			for (EventContry other : d.getContryList()) {
+				int like = other.getLike()[number];
+				likes[other.getContryNumber()] = like + (0 < like ? now.yuukouA : now.yuukouB);
+			}
+		}
+		return new Forecast(min,max,candidate && (person.getShortage(
+				SelectionData.getSignatureToSelectionData(SelectionData.SG.AD)) == EventPerson.Shortage.NONE),
+				foe,damage,guarded,capture,betrayed,likes);
 	}
 
 	/**
@@ -1748,6 +1988,64 @@ public class State {
 	
 	/** ゲームデータの構成を表す値 */
 	private final int dataId;
+	
+	/** コンピューターの国の思考 */
+	private final Brain brain;
+	
+	/** 敵の強さ */
+	private LEVEL level = LEVEL.NORMAL;
+	
+	/** 豊かな土地で、ターンごとに増えるお金 */
+	public static final int RICH_MONEY = 10;
+	
+	/** 森で休憩したとき、余分に回復するHP */
+	public static final int FOREST_HP = 40;
+	
+	/** 治安不足で休憩したときに上がる治安 */
+	private static final int PATROL_TECNIC = 10;
+	
+	/** 仲間を増やしたときに下がる治安 */
+	private static final int GROW_TECNIC = 40;
+	
+	/** 同盟を結ぶ友好度 */
+	private static final int ALLY_LIKE = 100;
+	
+	/** 難しさ */
+	public enum LEVEL {
+		/** やさしい */
+		EASY(25),
+		/** ふつう */
+		NORMAL(60),
+		/** むずかしい */
+		HARD(100);
+		
+		private LEVEL(int skill) {
+			this.skill = skill;
+		}
+		
+		/** コンピューターの国で、状況を見て行動を選ぶ人の割合(%) */
+		final int skill;
+	}
+	
+	/**
+	 * 難しさの取得
+	 * @return 難しさ
+	 */
+	public LEVEL getLevel() {
+		return level;
+	}
+	
+	/**
+	 * 難しさを決める
+	 * @param level 難しさ
+	 */
+	public void setLevel(LEVEL level) {
+		try {
+			bQueue.put(()->this.level = level);
+		} catch (InterruptedException e) {
+			e.printStackTrace();
+		}
+	}
 	
 	/** ビッグイベント開始フラグ */
 	private boolean bigEvent;

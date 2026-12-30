@@ -32,7 +32,9 @@ public class GameViewModel extends AndroidViewModel {
 
     private static final int MAX_LINES = 50;
     /** 保存する内容の並びを変えたら増やす */
-    private static final int SAVE_VERSION = 4;
+    private static final int SAVE_VERSION = 5;
+    /** 難しさと同盟国がなかった版。足りない分は初めの値にして読む */
+    private static final int OLD_SAVE_VERSION = 4;
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final MutableLiveData<Screen> screen = new MutableLiveData<>(Screen.LOADING);
@@ -96,6 +98,15 @@ public class GameViewModel extends AndroidViewModel {
         }
     }
 
+    /** 難しさを決めて、新しいゲームを始める */
+    void startNew(State.LEVEL level) {
+        State state = getState();
+        if (state != null) {
+            state.setLevel(level);
+            state.action(State.ACTION_TYPE.IGNRE);
+        }
+    }
+
     /** ボタンの操作をゲームに伝える */
     void action(State.ACTION_TYPE type) {
         State state = getState();
@@ -139,6 +150,8 @@ public class GameViewModel extends AndroidViewModel {
         private String saved;
         /** 最後に自動で保存したターン。自分の番が来た後なら符号を負にする */
         private int savedTurn;
+        /** 読んでいる保存の版 */
+        private int loadedVersion;
 
         Session(boolean fromSave) {
             this.fromSave = fromSave;
@@ -183,7 +196,8 @@ public class GameViewModel extends AndroidViewModel {
         }
 
         private String readHeader(DataInputStream in) throws IOException {
-            if (in.readInt() != SAVE_VERSION || in.readInt() != game.getDataId()) {
+            loadedVersion = in.readInt();
+            if ((loadedVersion != SAVE_VERSION && loadedVersion != OLD_SAVE_VERSION) || in.readInt() != game.getDataId()) {
                 throw new IOException("ゲームデータが変わっています");
             }
             return in.readUTF();
@@ -220,7 +234,7 @@ public class GameViewModel extends AndroidViewModel {
         private void restore() throws IOException {
             try (DataInputStream in = saveFile.load()) {
                 readHeader(in);
-                game.restore(in);
+                game.restore(in, loadedVersion != OLD_SAVE_VERSION);
                 mapTerrain.restore(in);
                 createTerrain();
                 mapVisible = in.readBoolean();
@@ -331,7 +345,7 @@ public class GameViewModel extends AndroidViewModel {
                     break;
                 case SELECT_CONT_WAIT:
                     phase = Screen.Phase.MY_TURN;
-                    order = OrderData.of(game.getMyContry());
+                    order = OrderData.of(game, game.getMyContry());
                     break;
                 case MOVE_PRE:
                 case MOVE_PERSOPN_PRE:

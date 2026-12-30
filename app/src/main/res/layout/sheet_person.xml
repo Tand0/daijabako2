@@ -73,6 +73,15 @@
                 android:layout_height="56dp" />
 
             <TextView
+                android:id="@+id/person_forecast"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:accessibilityLiveRegion="polite"
+                android:textColor="@color/message_narrator"
+                android:textSize="15sp" />
+
+            <TextView
                 android:id="@+id/person_warning"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

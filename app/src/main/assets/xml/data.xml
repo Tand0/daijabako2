@@ -1065,25 +1065,25 @@
 		<person title="ディナたん" />
 		<person title="モダンなレッド" />
 	</contry>
-	<location title="ふわもーこ" />
+	<location title="ふわもーこ" kind="FOREST" />
 	<location title="ことりー" />
 	<location title="ぽかぽーん" />
-	<location title="きらりーん" />
+	<location title="きらりーん" kind="RICH" />
 	<location title="そよかぜー" />
 	<location title="ほしぞらーん" />
 	<location title="ほしぞらー" />
 	<location title="なみうちーぃ" />
 	<location title="ひだまり" />
 	<location title="ころころーん" />
-	<location title="かちこーん" />
-	<location title="ほくほーく" />
-	<location title="アルドリーフ" />
-	<location title="赤岩の砦" />
-	<location title="エクスカリバー" />
-	<location title="エルフの里" />
-	<location title="スラッシュ" />
+	<location title="かちこーん" kind="FORT" />
+	<location title="ほくほーく" kind="RICH" />
+	<location title="アルドリーフ" kind="FOREST" />
+	<location title="赤岩の砦" kind="FORT" />
+	<location title="エクスカリバー" kind="FORT" />
+	<location title="エルフの里" kind="FOREST" />
+	<location title="スラッシュ" kind="FORT" />
 	<location title="スルターナ" />
-	<location title="エンパイヤ">
+	<location title="エンパイヤ" kind="CITY">
 		<sinario title="エンパイヤ―" priority="30">
 			<if name="1ST" />
 			<message>
@@ -1092,23 +1092,23 @@
 		</sinario>
 	</location>
 	<location title="メギリア" />
-	<location title="キルフィア" />
-	<location title="クワクワ高原" />
+	<location title="キルフィア" kind="CITY" />
+	<location title="クワクワ高原" kind="RICH" />
 	<location title="ポラリア" />
-	<location title="フランベル" />
-	<location title="黄昏の都" />
-	<location title="黄昏ト暁の都" />
-	<location title="暁の都" />
-	<location title="木漏れ日の園" />
+	<location title="フランベル" kind="CITY" />
+	<location title="黄昏の都" kind="CITY" />
+	<location title="黄昏ト暁の都" kind="CITY" />
+	<location title="暁の都" kind="CITY" />
+	<location title="木漏れ日の園" kind="FOREST" />
 	<location title="ユナリア" />
-	<location title="カリカリーニャ" />
-	<location title="ミドルロック" />
-	<location title="ラリーの壁" />
-	<location title="有機カリの森" />
+	<location title="カリカリーニャ" kind="RICH" />
+	<location title="ミドルロック" kind="RICH" />
+	<location title="ラリーの壁" kind="FORT" />
+	<location title="有機カリの森" kind="FOREST" />
 	<location title="魔術師生家" />
-	<location title="団本陣" />
-	<location title="南部" />
+	<location title="団本陣" kind="FORT" />
+	<location title="南部" kind="RICH" />
 	<location title="地上海" />
-	<location title="妖精の帝国" />
+	<location title="妖精の帝国" kind="FOREST" />
 	<location title="魔属領" />
 </root>

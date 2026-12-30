@@ -34,7 +34,7 @@ public class TablesSheet extends MapSheet {
 
     private final Adapter adapter = new Adapter();
     private Screen screen;
-    private Table table = Table.COUNTRY;
+    private Table table = Table.MINE;
     /** 地域の並べ替え方。並びはtable_sortsと同じ */
     private int sort;
 
@@ -125,8 +125,9 @@ public class TablesSheet extends MapSheet {
                 places && !rows.isEmpty() ? View.VISIBLE : View.GONE);
         TextView note = view.findViewById(R.id.table_note);
         if (!rows.isEmpty()) {
-            note.setText(table == Table.COUNTRY ? R.string.table_note_country
-                    : table == Table.PEOPLE ? R.string.table_note_people : R.string.table_note);
+            note.setText(table == Table.COUNTRY ? getString(R.string.table_note_country,
+                    getResources().getStringArray(R.array.levels)[screen.tables.level.ordinal()])
+                    : getString(table == Table.PEOPLE ? R.string.table_note_people : R.string.table_note));
         } else if (table == Table.MINE) {
             note.setText(R.string.table_empty_mine);
         } else if (table == Table.PEOPLE && screen.map != null
@@ -205,19 +206,20 @@ public class TablesSheet extends MapSheet {
                 likes.add(getString(R.string.table_like, countries.get(i).title, country.getLike(i)));
             }
         }
-        Row row = new Row(country.title, getString(R.string.table_country, country.locations.size(),
+        Row row = new Row(country.ally == null ? country.title
+                : getString(R.string.table_ally, country.title, country.ally), getString(R.string.table_country, country.locations.size(),
                 country.persons, country.money, String.join("、", likes)));
         row.onClick = () -> select(country.locations);
-        // 1つ目の国は、必ず自分で動かす。終了後は切り替えても意味がない
+        // 自分で動かす国が1つもなくなる切り替えはできない。終了後は切り替えても意味がない
         if (screen.phase == Screen.Phase.MY_TURN) {
             row.country = country;
-            row.canSwitch = country != countries.get(0);
+            row.canSwitch = !country.mine || 1 < countries.stream().filter(other -> other.mine).count();
         }
         return row;
     }
 
     private Row rowOf(MapData.Place place) {
-        Row row = new Row(place.title, getString(R.string.table_place,
+        Row row = new Row(TableData.nameWithKind(requireContext(), place.location), getString(R.string.table_place,
                 place.country == null ? getString(R.string.table_no_country) : place.country,
                 place.technic, place.friends, place.enemies));
         row.onClick = () -> select(Collections.singletonList(place.location));

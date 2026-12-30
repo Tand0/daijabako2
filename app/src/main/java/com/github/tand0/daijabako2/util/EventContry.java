@@ -166,6 +166,28 @@ public class EventContry extends Event {
 		return rival;
 	}
 	
+	/**
+	 * 同盟国の取得
+	 * @return 同盟国。ないときはnull
+	 */
+	public EventContry getAlly() {
+		return ally;
+	}
+	
+	/**
+	 * 同盟国の設定
+	 * @param ally 同盟国。ないときはnull
+	 */
+	void setAlly(EventContry ally) {
+		this.ally = ally;
+	}
+	
+	/** 同盟国 */
+	private EventContry ally;
+	
+	/** 領土が2か所以上になったことがあるか */
+	boolean expanded;
+	
 	/** 仲の悪い国の名前 */
 	private final String rival;
 	

@@ -18,6 +18,7 @@ import androidx.annotation.Nullable;
 import com.github.tand0.daijabako2.util.EventContry;
 import com.github.tand0.daijabako2.util.EventLocation;
 import com.github.tand0.daijabako2.util.EventPerson;
+import com.github.tand0.daijabako2.util.Forecast;
 import com.github.tand0.daijabako2.util.SelectionData;
 import com.github.tand0.daijabako2.util.State;
 import com.google.android.material.button.MaterialButton;
@@ -115,7 +116,8 @@ public class PersonSheet extends MapSheet implements AdapterView.OnItemSelectedL
         ((ImageView) view.findViewById(R.id.person_face)).setImageBitmap(game.images.load(data.icon, 1));
         setText(R.id.person_title, data.name);
         setText(R.id.person_detail, getString(R.string.person_detail, data.country, order.money,
-                placeOf(requireContext(), data), data.technic, data.hp, data.mp, data.str));
+                data.location == null ? placeOf(requireContext(), data)
+                        : TableData.nameWithKind(requireContext(), data.location), data.technic, data.hp, data.mp, data.str));
         MaterialButton select = view.findViewById(R.id.person_select);
         select.setText(getString(R.string.person_select,
                 data.selection == null ? getString(R.string.person_no_action)
@@ -123,6 +125,45 @@ public class PersonSheet extends MapSheet implements AdapterView.OnItemSelectedL
         showChoices();
         view.findViewById(R.id.person_warning).setVisibility(
                 data.getShortage(data.selection) == EventPerson.Shortage.NONE ? View.GONE : View.VISIBLE);
+        String forecast = forecastOf(data);
+        setText(R.id.person_forecast, forecast);
+        view.findViewById(R.id.person_forecast).setVisibility(forecast.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    /** 決まっている行動の結果の予想。足りないものがあれば休憩になるので、予想は出さない */
+    private String forecastOf(PersonData data) {
+        if (data.selection == null || data.getShortage(data.selection) != EventPerson.Shortage.NONE) {
+            return "";
+        }
+        Forecast forecast = data.forecast;
+        List<String> texts = new ArrayList<>();
+        String technic = PersonData.technicText(requireContext(),
+                forecast.getTecnicMin(data.selection), forecast.getTecnicMax(data.selection));
+        if (forecast.betrayed != null) {
+            texts.add(getString(R.string.forecast_betray, forecast.betrayed));
+        }
+        if (forecast.foeName != null) {
+            texts.add(getString(R.string.forecast_damage, forecast.foeName, forecast.foeHp,
+                    forecast.damageMin, forecast.damageMax));
+            if (forecast.guarded) {
+                texts.add(getString(R.string.forecast_guarded));
+            }
+            if (forecast.foeHp <= forecast.damageMin) {
+                texts.add(getString(R.string.forecast_win));
+            } else if (forecast.foeHp <= forecast.damageMax) {
+                texts.add(getString(R.string.forecast_chance));
+            }
+        } else if (forecast.capture != null) {
+            texts.add(getString(R.string.forecast_capture, forecast.capture));
+        } else if (data.canMove()) {
+            texts.add(getString(R.string.forecast_no_foe));
+        } else if (data.selection.signature == SelectionData.SG.AD) {
+            texts.add(getString(forecast.canGrow ? R.string.forecast_grow : R.string.forecast_no_grow));
+        }
+        if (!technic.isEmpty()) {
+            texts.add(getString(R.string.forecast_technic, technic));
+        }
+        return texts.isEmpty() ? "" : getString(R.string.forecast, String.join("\n", texts));
     }
 
     private void setText(int viewId, String text) {
@@ -135,7 +176,10 @@ public class PersonSheet extends MapSheet implements AdapterView.OnItemSelectedL
         for (int i = 0; i < SelectionData.DATA.length; i++) {
             SelectionData selection = SelectionData.DATA[i];
             menu.getMenu().add(0, i, i, withShortage(requireContext(), target, selection,
-                    getString(R.string.person_cost, selection.title, selection.mp)));
+                    getString(R.string.person_cost, selection.title, selection.mp,
+                            PersonData.technicText(requireContext(),
+                                    target.forecast.getTecnicMin(selection),
+                                    target.forecast.getTecnicMax(selection))).trim()));
         }
         menu.setOnMenuItemClickListener(item -> {
             game.sounds.play(Sounds.Kind.OK);
@@ -168,8 +212,9 @@ public class PersonSheet extends MapSheet implements AdapterView.OnItemSelectedL
             for (TableData.Country country : tables().countries) {
                 if (country.alive && country.contry != target.contry) {
                     chosen = country.contry == target.toContry ? texts.size() : chosen;
-                    texts.add(getString(R.string.person_partner_like, country.title,
-                            country.getLike(target.contryNumber)));
+                    texts.add(getString(R.string.person_partner_like, country.nameWithAlly(
+                            requireContext(), target.contry), country.getLike(target.contryNumber),
+                            target.forecast.getLike(country.contry.getContryNumber())));
                     choices.add(() -> setToContry(target, country.contry));
                 }
             }
@@ -216,10 +261,17 @@ public class PersonSheet extends MapSheet implements AdapterView.OnItemSelectedL
         return game.getScreen().getValue().tables;
     }
 
+    /** 同盟国の名前(ないときはnull) */
+    private String allyName() {
+        return tables().countries.get(data.contryNumber).ally;
+    }
+
     /** 地域名。どこかの国の領土なら、国名も付ける */
     private String nameOf(EventLocation location) {
         return tables().places.stream().filter(place -> place.location == location)
-                .map(place -> place.nameWithCountry(requireContext()))
+                .map(place -> place.country != null && place.country.equals(allyName())
+                        ? getString(R.string.place_ally, TableData.nameWithKind(requireContext(), location), place.country)
+                        : place.nameWithCountry(requireContext()))
                 .findFirst().orElse(location.getTitle());
     }
 

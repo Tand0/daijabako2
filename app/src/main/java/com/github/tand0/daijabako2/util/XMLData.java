@@ -196,16 +196,15 @@ public class XMLData {
 		EventContry targetContryNum = null;
 		int like = Integer.MAX_VALUE;
 		for (EventContry nowContry: this.getContryList()) {
-			int i = nowContry.getContryNumber();
-			if (nowContry == myContry) {
-				continue; // 自国だから
+			if ((nowContry == myContry) || !nowContry.isAlive()) {
+				continue; // 自国か、死んでいる国
 			}
-			if (!nowContry.isAlive()) {
-				continue; // その国は死んでいる
-			}
-			if (myContry.getLike()[i] < like) {
+			// 同盟国は、ほかに国がないときだけ選ぶ
+			int nowLike = myContry.getLike()[nowContry.getContryNumber()]
+					+ (nowContry == myContry.getAlly() ? 1000000 : 0);
+			if (nowLike < like) {
 				targetContryNum = nowContry;
-				like =  myContry.getLike()[i];
+				like = nowLike;
 			}
 		}
 		return targetContryNum;
@@ -235,6 +234,10 @@ public class XMLData {
 			break;
 		case 3: // 戦闘
 			ansLocationList = findNearEnemyContry(person);
+			// 同盟国を裏切るのは、移動先を自分で選んだときだけ
+			if (person.getContry().getAlly() != null) {
+				ansLocationList.removeAll(person.getContry().getAlly().getLocationSet());
+			}
 			break;
 		case 4: // 逃げる
 			// 逃げる人用
@@ -244,7 +247,7 @@ public class XMLData {
 					.filter(
 							nowLocation->
 							! this.getContryList().stream()
-							.filter(contry->contry != person.getContry())
+							.filter(contry->(contry != person.getContry()) && (contry != person.getContry().getAlly()))
 							.flatMap(contry->contry.getArivePersonList().stream())
 							.anyMatch(pson->pson.getLocation() == nowLocation))
 					.collect(Collectors.toSet());
@@ -502,7 +505,7 @@ public class XMLData {
 			myContryFlag = true;
 			notEnemyContryFlag = 
 					! this.getContryList().stream()
-					.filter(cont->cont != contry)
+					.filter(cont->(cont != contry) && (cont != contry.getAlly()))
 					.flatMap(cont->cont.getArivePersonList().stream())
 					.anyMatch(p->p.getLocation() == targetLoctaion);
 			if (notEnemyContryFlag) {
@@ -521,6 +524,9 @@ public class XMLData {
 					break;
 				}
 			}
+			if ((enemyContry != null) && (enemyContry == contry.getAlly())) {
+				return null; // 同盟国の領土は攻めない
+			}
 			if (enemyContry == null) {
 				notEnemyContryFlag = true;
 			} else {
@@ -531,7 +537,7 @@ public class XMLData {
 			// 敵国のその場のHPから、味方のHPを引いた結果を得る
 			hp  = 
 				 this.getContryList().stream()
-				 .filter(cont->cont != contry) // 敵をプラス
+				 .filter(cont->(cont != contry) && (cont != contry.getAlly())) // 敵をプラス
 				 .flatMap(cont->cont.getArivePersonList().stream())
 				 .filter(person->person.getLocation() == targetLoctaion)
 				 .mapToInt(person->person.getHp()).sum()

@@ -1,9 +1,13 @@
 package com.github.tand0.daijabako2;
 
+import android.content.Context;
+
 import com.github.tand0.daijabako2.util.EventContry;
 import com.github.tand0.daijabako2.util.EventLocation;
 import com.github.tand0.daijabako2.util.EventPerson;
+import com.github.tand0.daijabako2.util.Forecast;
 import com.github.tand0.daijabako2.util.SelectionData;
+import com.github.tand0.daijabako2.util.State;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -34,9 +38,12 @@ final class PersonData {
     /** 移動できる地域 */
     final List<EventLocation> nextLocations;
     /** 行動ごとの、足りないもの。並びはSelectionData.DATAと同じ */
+    /** 行動の結果の予想 */
+    final Forecast forecast;
     private final EventPerson.Shortage[] shortages = new EventPerson.Shortage[SelectionData.DATA.length];
 
-    private PersonData(EventPerson person) {
+    private PersonData(State state, EventPerson person) {
+        forecast = state.getForecast(person);
         this.person = person;
         name = person.getTitle();
         icon = person.getIconName();
@@ -59,10 +66,10 @@ final class PersonData {
     }
 
     /** 人物の状態を写し取る。ゲームのスレッドから呼ぶこと */
-    static List<PersonData> of(List<EventPerson> persons) {
+    static List<PersonData> of(State state, List<EventPerson> persons) {
         List<PersonData> list = new ArrayList<>();
         for (EventPerson person : persons) {
-            list.add(new PersonData(person));
+            list.add(new PersonData(state, person));
         }
         return list;
     }
@@ -71,6 +78,12 @@ final class PersonData {
     EventPerson.Shortage getShortage(SelectionData target) {
         int index = Arrays.asList(SelectionData.DATA).indexOf(target);
         return index < 0 ? EventPerson.Shortage.NONE : shortages[index];
+    }
+
+    /** 治安の増減を表す。増減しないときは空 */
+    static String technicText(Context context, int min, int max) {
+        return min == max ? (min == 0 ? "" : context.getString(R.string.technic_change, min))
+                : context.getString(R.string.technic_range, min, max);
     }
 
     /** 外交の相手を選べるか */

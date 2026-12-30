@@ -186,7 +186,8 @@ public class MainActivityTest {
             waitForPhase(scenario, Screen.Phase.TITLE);
             scenario.onActivity(a -> {
                 assertNull(game(a).getScreen().getValue().saved);
-                assertTrue(a.findViewById(R.id.next).isEnabled());
+                assertEquals(View.VISIBLE, a.findViewById(R.id.start_new).getVisibility());
+                assertEquals(View.GONE, a.findViewById(R.id.start_continue).getVisibility());
             });
         }
     }
@@ -555,6 +556,10 @@ public class MainActivityTest {
             });
             waitForMap(scenario, map -> selected(map).size() == 1);
             scenario.onActivity(a -> a.findViewById(R.id.tables).performClick());
+            // 最初は自領地の一覧が開く
+            SystemClock.sleep(300);
+            scenario.onActivity(a -> assertEquals(TablesSheet.Table.MINE.ordinal(),
+                    ((TabLayout) tables(a).findViewById(R.id.table_tabs)).getSelectedTabPosition()));
 
             TableData[] data = new TableData[1];
             scenario.onActivity(a -> data[0] = game(a).getScreen().getValue().tables);
@@ -592,17 +597,18 @@ public class MainActivityTest {
             scenario.onActivity(a -> assertEquals(counts.length - 1,
                     ((TabLayout) tables(a).findViewById(R.id.table_tabs)).getSelectedTabPosition()));
 
-            // 2つ目の国は切り替えられ、1つ目の国は必ず自分で動かす
+            // 1つ目の国も切り替えられるが、自分で動かす国がなくなる切り替えはできない
             scenario.onActivity(a -> {
                 state(a).setPc(data[0].countries.get(1).contry, true);
                 state(a).setPc(data[0].countries.get(0).contry, false);
+                state(a).setPc(data[0].countries.get(1).contry, false);
             });
             AtomicReference<Boolean> done = new AtomicReference<>(false);
             for (int i = 0; i < 60 && !done.get(); i++) {
                 SystemClock.sleep(50);
                 scenario.onActivity(a -> {
                     List<TableData.Country> now = game(a).getScreen().getValue().tables.countries;
-                    done.set(now.get(0).mine && now.get(1).mine);
+                    done.set(!now.get(0).mine && now.get(1).mine);
                 });
             }
             assertTrue(done.get());
@@ -848,7 +854,9 @@ public class MainActivityTest {
             scenario.onActivity(a -> {
                 phase.set(game(a).getScreen().getValue().phase);
                 View next = a.findViewById(R.id.next);
-                if (phase.get() != goal && next.isEnabled()) {
+                if (phase.get() != goal && phase.get() == Screen.Phase.TITLE) {
+                    game(a).startNew(State.LEVEL.NORMAL);
+                } else if (phase.get() != goal && next.isEnabled()) {
                     next.performClick();
                 }
             });

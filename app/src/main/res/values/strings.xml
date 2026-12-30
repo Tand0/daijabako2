@@ -8,10 +8,10 @@
     <string name="speed_1">ちょい速い</string>
     <string name="speed_2">てら速い</string>
     <string name="speed_3">すんげー速い</string>
-    <string name="press_next">右下の ＞ ボタンを押すじゃば</string>
+    <string name="press_start">「最初から」を押すと始まるじゃば</string>
     <string name="load_error">ゲームデータを読み込めませんでした。\nアプリを入れ直してください。</string>
     <string name="map_description">マップ。自分のターンに、タップで地域を選び、なぞって動かせます</string>
-    <string name="map_legend"><font color="#D32F2F">●</font>自国　<font color="#1565C0">●</font>他国　<font color="#424242">●</font>空き地　<font color="#F9A825">●</font>選択中　▲人がいる　<font color="#7B1FA2">×</font>戦闘</string>
+    <string name="map_legend"><font color="#D32F2F">●</font>自国　<font color="#1565C0">●</font>他国　<font color="#424242">●</font>空き地　<font color="#F9A825">●</font>選択中　▲人がいる　<font color="#7B1FA2">×</font>戦闘　砦・豊・都・森は地域の特色</string>
     <string name="map_member">自国%1$d人・他国%2$d人</string>
     <string name="map_technic">治安%1$d</string>
     <string name="option_person">人物</string>
@@ -26,7 +26,7 @@
     <string name="order_applied">この割合で行動が決まっています</string>
     <string name="order_edited">まだ反映していません</string>
     <string name="order_zero">すべて0で反映すると、割合をおまかせで決めます</string>
-    <string name="order_hint">%1$s MP%2$+d</string>
+    <string name="order_hint">%1$s MP%2$+d %3$s</string>
     <string name="order_result">%1$d%%\n%2$d人</string>
     <string name="order_minus">%1$sを減らす</string>
     <string name="order_plus">%1$sを増やす</string>
@@ -63,10 +63,10 @@
     <string name="person_to">移動先(マップの<font color="#E91E63">●</font>を押しても選べます)</string>
     <string name="person_partner">相手の国</string>
     <string name="person_partner_auto">おまかせ(ランダム)</string>
-    <string name="person_partner_like">%1$s(相手からの友好度 %2$d)</string>
+    <string name="person_partner_like">%1$s(相手からの友好度 %2$d→%3$d)</string>
     <string name="place_country">%1$s(%2$s)</string>
     <string name="person_stay">移動しない</string>
-    <string name="person_cost">%1$s MP%2$+d</string>
+    <string name="person_cost">%1$s MP%2$+d %3$s</string>
     <string name="person_warning">足りないままだと、代わりに休憩します</string>
     <string name="person_note">選ぶとすぐに決まります。「行動」の画面で「反映」を押すと、全員の行動が選び直されます。</string>
     <string name="person_back">戻る</string>
@@ -78,7 +78,7 @@
     <string name="table_sort">並べ替え ▼</string>
     <string name="table_note">押すと、マップで選ばれます</string>
     <string name="table_note_people">仲間を押すと行動を決められます。ほかの国の人は、居場所がマップで選ばれます</string>
-    <string name="table_note_country">押すと、領土がマップで選ばれます。右のスイッチを入れた国は、自分で動かせます</string>
+    <string name="table_note_country">押すと、領土がマップで選ばれます。右のスイッチを入れた国は、自分で動かせます(最低1国)。敵の強さ: %1$s</string>
     <string name="table_empty_mine">自国の地域はありません</string>
     <string name="table_empty_selected">マップで地域を選んでから開くと、ここに出ます</string>
     <string name="table_empty_people">選んだ地域には誰もいません</string>
@@ -108,9 +108,49 @@
     <string name="choose_start">%1$sの続きがあるじゃば。\nどちらで始めるじゃば?</string>
     <string name="start_continue">続きから</string>
     <string name="start_new">最初から</string>
-    <string name="new_game_message">最初から始めますか?\n新しいゲームの1ターン目が始まると、前の続きは消えます。</string>
+    <string name="new_game_message">最初から始めますか?\n新しいゲームの1ターン目が始まると、前の続きは消えます。\n\n敵の強さ</string>
     <string name="new_game_cancel">やめる</string>
     <string name="sound">音の設定</string>
     <string name="sound_bgm">音楽</string>
     <string name="sound_click">操作音</string>
+    <string name="choose_level">敵の強さを選んでください</string>
+    <string name="start_level">始める</string>
+    <!-- 並びはState.LEVELと同じ -->
+    <string-array name="levels">
+        <item>やさしい</item>
+        <item>ふつう</item>
+        <item>むずかしい</item>
+    </string-array>
+    <!-- 並びはEventLocation.KINDと同じ -->
+    <string-array name="kinds">
+        <item />
+        <item>砦: 守りが固い</item>
+        <item>豊かな土地: お金が多い</item>
+        <item>都: 仲間が増えやすい</item>
+        <item>森: 休憩でよく回復</item>
+    </string-array>
+    <string-array name="kind_marks">
+        <item />
+        <item>砦</item>
+        <item>豊</item>
+        <item>都</item>
+        <item>森</item>
+    </string-array>
+    <string name="place_kind">%1$s【%2$s】</string>
+    <string name="place_ally">%1$s(同盟国 %2$s)</string>
+    <string name="country_ally">%1$s【同盟国】</string>
+    <string name="table_ally">%1$s【%2$sと同盟】</string>
+    <string name="technic_change">治安%1$+d</string>
+    <string name="technic_range">治安%1$+d〜%2$+d</string>
+    <string name="forecast">予想: %1$s</string>
+    <string name="forecast_betray">同盟国の%1$sを裏切ることになります。どの国からも嫌われます</string>
+    <string name="forecast_damage">%1$s(HP%2$d)に%3$d〜%4$dのダメージ</string>
+    <string name="forecast_guarded">相手は砦に守られていて、ダメージは半分です</string>
+    <string name="forecast_win">この攻撃で倒せます</string>
+    <string name="forecast_chance">うまくいけば倒せます</string>
+    <string name="forecast_capture">敵がいないので、%1$sを領土にできます</string>
+    <string name="forecast_no_foe">戦う相手はいません</string>
+    <string name="forecast_grow">仲間が1人増えます</string>
+    <string name="forecast_no_grow">増やせる仲間がもういません</string>
+    <string name="forecast_technic">いる地域の%1$s</string>
 </resources>

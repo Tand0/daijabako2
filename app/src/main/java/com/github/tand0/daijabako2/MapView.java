@@ -257,6 +257,19 @@ public class MapView extends View {
         setFill(place.owner == MapData.Owner.MINE ? R.color.map_mine
                 : place.owner == MapData.Owner.OTHER ? R.color.map_other : R.color.map_none);
         canvas.drawCircle(x, y, 4.5f * density, paint);
+        String mark = markOf(place);
+        if (!mark.isEmpty()) {
+            // 地域の特色は、点の左下に1文字で出す
+            paint.setTextSize(9 * density);
+            float width = paint.measureText(mark);
+            float left = x - 6 * density - width;
+            float base = y + 13 * density;
+            setFill(R.color.panel);
+            rect.set(left - density, base + paint.ascent(), left + width + density, base + paint.descent());
+            canvas.drawRoundRect(rect, 2 * density, 2 * density, paint);
+            setFill(R.color.message_narrator);
+            canvas.drawText(mark, left, base, paint);
+        }
         if (place.battle) {
             float size = 9 * density;
             setStroke(getContext().getColor(R.color.white), 4);
@@ -301,7 +314,7 @@ public class MapView extends View {
         List<String> texts = new ArrayList<>();
         List<RectF> frames = new ArrayList<>();
         for (int index : indexes) {
-            String text = isTarget(index) ? map.places.get(index).nameWithCountry(getContext())
+            String text = isTarget(index) ? targetLabelOf(map.places.get(index))
                     : labelOf(map.places.get(index));
             if (!text.isEmpty()) {
                 texts.add(text);
@@ -319,6 +332,23 @@ public class MapView extends View {
         }
     }
 
+    /** 地域の特色を表す1文字(ないときは空) */
+    private String markOf(MapData.Place place) {
+        return getResources().getStringArray(R.array.kind_marks)[place.location.getKind().ordinal()];
+    }
+
+    /** 地域名。マップを隠さないように、特色は1文字だけ付ける */
+    private String nameWithMark(MapData.Place place) {
+        String mark = markOf(place);
+        return mark.isEmpty() ? place.title
+                : getContext().getString(R.string.place_kind, place.title, mark);
+    }
+
+    private String targetLabelOf(MapData.Place place) {
+        return place.country == null ? nameWithMark(place)
+                : getContext().getString(R.string.place_country, nameWithMark(place), place.country);
+    }
+
     private String labelOf(MapData.Place place) {
         List<String> parts = new ArrayList<>();
         if (isOn(Option.PERSON) && place.person != null) {
@@ -331,7 +361,7 @@ public class MapView extends View {
             return String.join("", parts);
         }
         if (isOn(Option.LOCATION)) {
-            parts.add(place.title);
+            parts.add(nameWithMark(place));
         }
         if (isOn(Option.COUNTRY) && place.country != null) {
             parts.add(place.country);

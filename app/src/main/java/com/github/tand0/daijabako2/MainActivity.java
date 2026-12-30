@@ -91,7 +91,7 @@ public class MainActivity extends AppCompatActivity {
         peopleButton = findViewById(R.id.people);
         game.sounds.onClick(peopleButton, Sounds.Kind.OK, v -> new PeopleSheet().open(getSupportFragmentManager()));
         game.sounds.onClick(findViewById(R.id.start_continue), Sounds.Kind.OK, v -> game.continueGame());
-        game.sounds.onClick(findViewById(R.id.start_new), Sounds.Kind.OK, v -> confirmNewGame());
+        game.sounds.onClick(findViewById(R.id.start_new), Sounds.Kind.OK, v -> chooseLevel());
         game.sounds.onClick(findViewById(R.id.sound), Sounds.Kind.OK, this::chooseSound);
         // 音量ボタンで、いつも音楽の大きさが変わるようにする
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
@@ -163,14 +163,24 @@ public class MainActivity extends AppCompatActivity {
         menu.show();
     }
 
-    private void confirmNewGame() {
+    /** 敵の強さを選んで、新しいゲームを始める */
+    private void chooseLevel() {
+        boolean saved = game.getScreen().getValue().saved != null;
+        TextView title = new TextView(this);
+        title.setText(saved ? R.string.new_game_message : R.string.choose_level);
+        title.setTextSize(16);
+        title.setPadding(dp(24), dp(20), dp(24), dp(4));
+        int[] chosen = {State.LEVEL.NORMAL.ordinal()};
         new MaterialAlertDialogBuilder(this)
-                .setMessage(R.string.new_game_message)
-                .setPositiveButton(R.string.start_new,
-                        (dialog, which) -> {
-                            game.sounds.play(Sounds.Kind.OK);
-                            game.action(State.ACTION_TYPE.IGNRE);
-                        })
+                .setCustomTitle(title)
+                .setSingleChoiceItems(R.array.levels, chosen[0], (dialog, which) -> {
+                    game.sounds.play(Sounds.Kind.OK);
+                    chosen[0] = which;
+                })
+                .setPositiveButton(R.string.start_level, (dialog, which) -> {
+                    game.sounds.play(Sounds.Kind.OK);
+                    game.startNew(State.LEVEL.values()[chosen[0]]);
+                })
                 .setNegativeButton(R.string.new_game_cancel, (dialog, which) -> dialog.cancel())
                 .setOnCancelListener(dialog -> game.sounds.play(Sounds.Kind.CANCEL))
                 .show();
@@ -230,8 +240,7 @@ public class MainActivity extends AppCompatActivity {
         mapView.show(screen.map, screen.phase == Screen.Phase.MY_TURN);
 
         boolean playing = screen.phase == Screen.Phase.STORY || screen.phase == Screen.Phase.MY_TURN;
-        nextButton.setEnabled(playing
-                || (screen.phase == Screen.Phase.TITLE && screen.saved == null));
+        nextButton.setEnabled(playing);
         speedButton.setEnabled(playing);
         speedButton.setText(SPEED_LABELS[Math.min(screen.speed, SPEED_LABELS.length - 1)]);
 
@@ -257,7 +266,7 @@ public class MainActivity extends AppCompatActivity {
 
         if (screen.phase == Screen.Phase.TITLE) {
             noticeView.setText(screen.saved == null
-                    ? getString(R.string.press_next) : getString(R.string.choose_start, screen.saved));
+                    ? getString(R.string.press_start) : getString(R.string.choose_start, screen.saved));
         } else if (screen.phase == Screen.Phase.ERROR) {
             noticeView.setText(R.string.load_error);
         } else {
@@ -266,7 +275,8 @@ public class MainActivity extends AppCompatActivity {
         noticeView.setVisibility(noticeView.length() == 0 ? View.GONE : View.VISIBLE);
 
         findViewById(R.id.start_buttons).setVisibility(
-                screen.phase == Screen.Phase.TITLE && screen.saved != null ? View.VISIBLE : View.GONE);
+                screen.phase == Screen.Phase.TITLE ? View.VISIBLE : View.GONE);
+        findViewById(R.id.start_continue).setVisibility(screen.saved != null ? View.VISIBLE : View.GONE);
         titleView.setText(screen.title);
         CharSequence text = toText(screen.lines);
         if (!text.toString().contentEquals(messageView.getText())) {

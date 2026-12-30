@@ -119,6 +119,7 @@ public class StateSaveTest {
         for (EventContry contry : state.getData().getContryList()) {
             Arrays.fill(contry.getLike(), 50);
             contry.setMoney(100);
+            contry.setAlly(null);
             contry.getPersonList().forEach(person -> person.setHp(-1));
             contry.getPersonList().get(0).setHp(100);
             contry.getLocationSet().clear();
@@ -233,8 +234,157 @@ public class StateSaveTest {
             boolean done = shortage == EventPerson.Shortage.NONE;
             assertEquals(done ? SelectionData.SG.AD : SelectionData.SG.SL, person.getSelection().signature);
             assertEquals(done ? 2 : 1, person.getContry().getArivePersonList().size());
-            assertEquals(done ? 10 : 70, person.getHp());
+            // 森で休憩すると、余分に回復する
+            int rest = person.getLocation().getKind() == EventLocation.KIND.FOREST
+                    ? Math.min(100, 70 + State.FOREST_HP) : 70;
+            assertEquals(done ? 10 : rest, person.getHp());
         }
+    }
+
+    /** 1国目の1人と、となりにいる2国目の1人だけが向き合う状態にする */
+    private static State faceOff(byte[] data) throws Exception {
+        State state = prepare(data);
+        List<EventContry> list = state.getData().getContryList();
+        list.forEach(contry -> contry.getLocationSet().clear());
+        EventPerson me = list.get(0).getPersonList().get(0);
+        EventLocation next = me.getLocation().getLocationSet().iterator().next();
+        for (int i = 1; i < 5; i++) {
+            EventPerson person = list.get(i).getPersonList().get(0);
+            person.setLocation(state.getData().getLocationSet().stream()
+                    .filter(l -> l != next && l != me.getLocation()).findFirst().get());
+        }
+        list.get(1).getPersonList().get(0).setLocation(next);
+        list.get(0).addLocation(me.getLocation());
+        list.get(1).addLocation(next);
+        me.setMp(100);
+        me.setSelection(SelectionData.getSignatureToSelectionData(SelectionData.SG.FT));
+        me.setToLocation(next);
+        me.setToContry(null);
+        state.myPerson = me;
+        return state;
+    }
+
+    @Test
+    public void 戦闘の予想は_実際のダメージと合う() throws Exception {
+        Player player = new Player(null);
+        player.play();
+        for (int i = 0; i < 200; i++) {
+            State state = faceOff(player.middle);
+            EventPerson foe = state.getData().getContryList().get(1).getPersonList().get(0);
+            Forecast forecast = state.getForecast(state.myPerson);
+            assertEquals(foe.getTitle(), forecast.foeName);
+            foe.setHp(100);
+            state.invokePerson();
+            int damage = 100 - foe.getHp();
+            assertTrue(damage + " " + forecast.damageMin + "-" + forecast.damageMax,
+                    forecast.damageMin <= damage && damage <= forecast.damageMax);
+        }
+    }
+
+    @Test
+    public void 同盟国は攻めず_選んで攻めると裏切りになる() throws Exception {
+        Player player = new Player(null);
+        player.play();
+        State state = faceOff(player.middle);
+        List<EventContry> list = state.getData().getContryList();
+        EventContry mine = list.get(0);
+        EventContry ally = list.get(1);
+        mine.setAlly(ally);
+        ally.setAlly(mine);
+        state.setLevel(State.LEVEL.HARD);
+
+        // 難しさと同盟国は保存される。前の版の保存では、初めの値になる
+        byte[] data = save(state);
+        State copy = new State(null, load());
+        restore(copy, data);
+        assertEquals(ally.getTitle(), copy.getData().getContryList().get(0).getAlly().getTitle());
+        int extra = 2 + state.getLevel().name().length() + (4 + 1) * 5;
+        State old = new State(null, load());
+        old.restore(new DataInputStream(new ByteArrayInputStream(data, 0, data.length - extra)), false);
+        assertEquals(State.LEVEL.NORMAL, old.getLevel());
+        assertEquals(null, old.getData().getContryList().get(0).getAlly());
+
+        assertTrue(state.getFoes(mine, state.myPerson.getToLocation()).isEmpty());
+        assertEquals(ally.getTitle(), state.getForecast(state.myPerson).betrayed);
+        state.invokePerson();
+        assertEquals(null, mine.getAlly());
+        assertEquals(null, ally.getAlly());
+        assertTrue(ally.getLike()[0] < 0);
+        assertTrue(list.get(2).getLike()[0] <= 20);
+    }
+
+    @Test
+    public void 友好度が高いと同盟を結ぶ() throws Exception {
+        Player player = new Player(null);
+        player.play();
+        State state = faceOff(player.middle);
+        List<EventContry> list = state.getData().getContryList();
+        // 領土のある国が3つ以上あるときだけ結べる
+        list.get(2).addLocation(list.get(2).getPersonList().get(0).getLocation());
+        state.myPerson.setSelection(SelectionData.getSignatureToSelectionData(SelectionData.SG.HN));
+        state.myPerson.setToLocation(null);
+        state.myPerson.setToContry(list.get(1));
+        state.invokePerson();
+        assertEquals(null, list.get(0).getAlly());
+        list.get(1).getLike()[0] = 101;
+        list.get(0).getLike()[1] = 101;
+        state.myPerson.setMp(100);
+        state.invokePerson();
+        assertEquals(list.get(1), list.get(0).getAlly());
+        assertEquals(list.get(0), list.get(1).getAlly());
+    }
+
+    @Test
+    public void 最後の1か所に追い込まれた国からは_ターンごとに1人去る() throws Exception {
+        Player player = new Player(null);
+        player.play();
+        State state = prepare(player.middle);
+        EventContry mine = state.getData().getContryList().get(0);
+        state.getData().getContryList().forEach(contry -> contry.expanded = false);
+        mine.getPersonList().subList(0, 3).forEach(person -> person.setHp(100));
+        EventLocation home = mine.getLocationSet().iterator().next();
+
+        // 始めから1か所の国は減らない
+        state.leaveCornered();
+        assertEquals(3, mine.getArivePersonList().size());
+
+        // 2か所になってから1か所に減ると、最後の1人になるまで1人ずつ去る
+        mine.getLocationSet().addAll(state.getData().getLocationSet());
+        state.leaveCornered();
+        assertEquals(3, mine.getArivePersonList().size());
+        mine.getLocationSet().retainAll(Collections.singleton(home));
+        State copy = new State(null, load());
+        restore(copy, save(state));
+        assertTrue(copy.getData().getContryList().get(0).expanded);
+        for (int left : new int[]{2, 1, 1}) {
+            state.leaveCornered();
+            assertEquals(left, mine.getArivePersonList().size());
+        }
+
+        // 空き地がなくなっても、1か所の国は減る
+        mine.expanded = false;
+        mine.getPersonList().subList(0, 3).forEach(person -> person.setHp(100));
+        EventContry other = state.getData().getContryList().get(1);
+        state.getData().getContryList().stream().filter(c -> c != mine)
+                .forEach(c -> c.getLocationSet().clear());
+        other.getLocationSet().addAll(state.getData().getLocationSet());
+        other.getLocationSet().remove(home);
+        state.leaveCornered();
+        assertEquals(2, mine.getArivePersonList().size());
+    }
+
+    @Test
+    public void 治安不足で休憩すると治安が上がる() throws Exception {
+        Player player = new Player(null);
+        player.play();
+        State state = faceOff(player.middle);
+        SelectionData add = SelectionData.getSignatureToSelectionData(SelectionData.SG.AD);
+        state.myPerson.setSelection(add);
+        state.myPerson.setToLocation(null);
+        state.myPerson.getLocation().setTecnic(5);
+        assertEquals(10, state.getForecast(state.myPerson).getTecnicMin(add));
+        state.invokePerson();
+        assertEquals(15, state.myPerson.getLocation().getTecnic());
     }
 
     @Test
@@ -301,7 +451,7 @@ public class StateSaveTest {
 
     private static void restore(State state, byte[] data) throws IOException {
         DataInputStream in = new DataInputStream(new ByteArrayInputStream(data));
-        state.restore(in);
+        state.restore(in, true);
         assertEquals("読み残しがある", 0, in.available());
     }
 
@@ -346,7 +496,7 @@ public class StateSaveTest {
                 return;
             }
             try {
-                if (state.canSave() && shown++ % 7 == 0) {
+                if (state.canSave() && (shown++ % 7 == 0 || !phases.contains(state.getNow()))) {
                     byte[] data = save(state);
                     State copy = new State(null, load());
                     assertEquals(state.getDataId(), copy.getDataId());

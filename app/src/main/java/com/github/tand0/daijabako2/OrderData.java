@@ -3,6 +3,7 @@ package com.github.tand0.daijabako2;
 import com.github.tand0.daijabako2.util.EventContry;
 import com.github.tand0.daijabako2.util.EventPerson;
 import com.github.tand0.daijabako2.util.SelectionData;
+import com.github.tand0.daijabako2.util.State;
 
 import java.util.List;
 
@@ -29,7 +30,7 @@ final class OrderData {
     }
 
     /** 国の状態を写し取る。ゲームのスレッドから呼ぶこと */
-    static OrderData of(EventContry contry) {
+    static OrderData of(State state, EventContry contry) {
         int[] members = new int[SelectionData.DATA.length];
         for (EventPerson person : contry.getArivePersonList()) {
             for (int i = 0; i < members.length; i++) {
@@ -39,7 +40,7 @@ final class OrderData {
             }
         }
         return new OrderData(contry.getTitle(), contry.getMoney(), contry.selectRate.clone(), members,
-                PersonData.of(contry.getArivePersonList()));
+                PersonData.of(state, contry.getArivePersonList()));
     }
 
     int[] getRates() {
