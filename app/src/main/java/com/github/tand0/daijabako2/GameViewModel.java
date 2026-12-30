@@ -34,9 +34,12 @@ public class GameViewModel extends AndroidViewModel {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final MutableLiveData<Screen> screen = new MutableLiveData<>(Screen.LOADING);
     private Session session;
+    /** 画面どうしで使い回す画像 */
+    final AssetImages images;
 
     public GameViewModel(@NonNull Application application) {
         super(application);
+        images = new AssetImages(application);
         restart();
     }
 

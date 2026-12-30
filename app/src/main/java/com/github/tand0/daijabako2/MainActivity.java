@@ -19,7 +19,6 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.widget.NestedScrollView;
-import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.github.tand0.daijabako2.util.EventLocation;
@@ -48,6 +47,7 @@ public class MainActivity extends AppCompatActivity {
     private MaterialButton speedButton;
     private MaterialButton turnButton;
     private MaterialButton orderButton;
+    private MaterialButton peopleButton;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -79,7 +79,9 @@ public class MainActivity extends AppCompatActivity {
         game = new ViewModelProvider(this).get(GameViewModel.class);
         nextButton.setOnClickListener(v -> game.action(State.ACTION_TYPE.IGNRE));
         speedButton.setOnClickListener(v -> game.action(State.ACTION_TYPE.SPEED_UP));
-        orderButton.setOnClickListener(v -> openOrder());
+        orderButton.setOnClickListener(v -> new OrderSheet().open(getSupportFragmentManager()));
+        peopleButton = findViewById(R.id.people);
+        peopleButton.setOnClickListener(v -> new PeopleSheet().open(getSupportFragmentManager()));
         setUpMap();
         game.getScreen().observe(this, this::show);
     }
@@ -113,16 +115,8 @@ public class MainActivity extends AppCompatActivity {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
-    private void openOrder() {
-        FragmentManager manager = getSupportFragmentManager();
-        // 連打しても1枚だけ開く
-        if (!manager.isStateSaved() && manager.findFragmentByTag(OrderSheet.TAG) == null) {
-            new OrderSheet().showNow(manager, OrderSheet.TAG);
-        }
-    }
-
     private void setUpMap() {
-        images = new AssetImages(this);
+        images = game.images;
         mapView = findViewById(R.id.map);
         mapPanel = findViewById(R.id.map_panel);
         mapView.setUp(images, new MapView.Listener() {
@@ -179,6 +173,7 @@ public class MainActivity extends AppCompatActivity {
         speedButton.setText(SPEED_LABELS[Math.min(screen.speed, SPEED_LABELS.length - 1)]);
 
         orderButton.setVisibility(screen.order == null ? View.INVISIBLE : View.VISIBLE);
+        peopleButton.setVisibility(screen.order == null ? View.GONE : View.VISIBLE);
         if (screen.phase == Screen.Phase.END) {
             turnButton.setVisibility(View.VISIBLE);
             turnButton.setText(R.string.restart);

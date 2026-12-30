@@ -1,0 +1,140 @@
+package com.github.tand0.daijabako2;
+
+import android.content.Context;
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.PopupMenu;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.github.tand0.daijabako2.util.EventLocation;
+import com.github.tand0.daijabako2.util.SelectionData;
+import com.github.tand0.daijabako2.util.State;
+import com.google.android.material.button.MaterialButton;
+
+import java.util.Collections;
+
+/** 1人の仲間の情報。行動と移動先を個別に決められる */
+public class PersonSheet extends TurnSheet {
+
+    private static final String KEY_NAME = "name";
+
+    /** 表示中の人物。人物の名前は重複しない */
+    private PersonData data;
+
+    static PersonSheet create(String name) {
+        PersonSheet sheet = new PersonSheet();
+        Bundle arguments = new Bundle();
+        arguments.putString(KEY_NAME, name);
+        sheet.setArguments(arguments);
+        return sheet;
+    }
+
+    static String placeOf(Context context, PersonData data) {
+        return data.location == null
+                ? context.getString(R.string.person_no_place) : data.location.getTitle();
+    }
+
+    /** 行動と移動先を1行で表す */
+    static String actionOf(Context context, PersonData data) {
+        if (data.selection == null) {
+            return context.getString(R.string.person_no_action);
+        }
+        String text = data.toLocation == null ? data.selection.title
+                : context.getString(R.string.person_move, data.selection.title, data.toLocation.getTitle());
+        return data.enoughMp ? text : context.getString(R.string.person_short_mp, text);
+    }
+
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup parent, Bundle state) {
+        View view = inflater.inflate(R.layout.sheet_person, parent, false);
+        view.findViewById(R.id.person_select).setOnClickListener(this::chooseSelection);
+        view.findViewById(R.id.person_to).setOnClickListener(this::chooseLocation);
+        view.findViewById(R.id.person_close).setOnClickListener(v -> dismiss());
+        return view;
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
+        super.onViewCreated(view, state);
+        // マップでも、この人物の顔と居場所が分かるようにする
+        OrderData order = game.getScreen().getValue().order;
+        PersonData target = order == null ? null : find(order);
+        State playing = game.getState();
+        if (state == null && target != null && target.location != null && playing != null) {
+            playing.action(Collections.singletonList(target.location), target.person);
+        }
+    }
+
+    private PersonData find(OrderData order) {
+        String name = requireArguments().getString(KEY_NAME);
+        return order.people.stream().filter(p -> p.name.equals(name)).findFirst().orElse(null);
+    }
+
+    @Override
+    void refresh(OrderData order) {
+        data = find(order);
+        if (data == null) {
+            dismiss();
+            return;
+        }
+        View view = requireView();
+        ((ImageView) view.findViewById(R.id.person_face)).setImageBitmap(game.images.load(data.icon, 1));
+        setText(R.id.person_title, data.name);
+        setText(R.id.person_detail, getString(R.string.person_detail, data.country, order.money,
+                placeOf(requireContext(), data), data.technic, data.hp, data.mp, data.str));
+        MaterialButton select = view.findViewById(R.id.person_select);
+        select.setText(getString(R.string.person_select,
+                data.selection == null ? getString(R.string.person_no_action) : data.selection.title));
+        MaterialButton to = view.findViewById(R.id.person_to);
+        to.setVisibility(data.canMove() ? View.VISIBLE : View.GONE);
+        to.setText(getString(R.string.person_to, data.toLocation == null
+                ? getString(R.string.person_stay) : data.toLocation.getTitle()));
+        view.findViewById(R.id.person_warning).setVisibility(data.enoughMp ? View.GONE : View.VISIBLE);
+    }
+
+    private void setText(int viewId, String text) {
+        ((TextView) requireView().findViewById(viewId)).setText(text);
+    }
+
+    private void chooseSelection(View anchor) {
+        PersonData target = data;
+        PopupMenu menu = new PopupMenu(requireContext(), anchor);
+        for (int i = 0; i < SelectionData.DATA.length; i++) {
+            SelectionData selection = SelectionData.DATA[i];
+            menu.getMenu().add(0, i, i, getString(R.string.person_cost, selection.title, selection.mp));
+        }
+        menu.setOnMenuItemClickListener(item -> {
+            State state = game.getState();
+            if (state != null) {
+                state.setSelection(target.person, SelectionData.DATA[item.getItemId()]);
+            }
+            return true;
+        });
+        menu.show();
+    }
+
+    private void chooseLocation(View anchor) {
+        PersonData target = data;
+        PopupMenu menu = new PopupMenu(requireContext(), anchor);
+        menu.getMenu().add(0, 0, 0, R.string.person_stay);
+        for (int i = 0; i < target.nextLocations.size(); i++) {
+            menu.getMenu().add(0, i + 1, i + 1, target.nextLocations.get(i).getTitle());
+        }
+        menu.setOnMenuItemClickListener(item -> {
+            State state = game.getState();
+            if (state != null) {
+                EventLocation next = item.getItemId() == 0
+                        ? null : target.nextLocations.get(item.getItemId() - 1);
+                state.setToLocation(target.person, next);
+            }
+            return true;
+        });
+        menu.show();
+    }
+}

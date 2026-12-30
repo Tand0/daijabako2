@@ -1,6 +1,5 @@
 package com.github.tand0.daijabako2;
 
-import android.app.Dialog;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -9,40 +8,22 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.lifecycle.ViewModelProvider;
 
 import com.github.tand0.daijabako2.util.SelectionData;
 import com.github.tand0.daijabako2.util.State;
-import com.google.android.material.bottomsheet.BottomSheetBehavior;
-import com.google.android.material.bottomsheet.BottomSheetDialog;
-import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 
 import java.util.Arrays;
 
 /** 仲間がどの行動をするかの割合を決める画面。自分のターンの間だけ開ける */
-public class OrderSheet extends BottomSheetDialogFragment {
-
-    static final String TAG = "order";
+public class OrderSheet extends TurnSheet {
 
     private static final int MAX_RATE = 10;
     private static final String KEY_RATES = "rates";
 
-    private GameViewModel game;
     private OrderData order;
     /** 編集中の割合(反映した直後など、ゲームの値を使うときはnull) */
     private int[] rates;
     private ViewGroup rows;
-
-    @NonNull
-    @Override
-    public Dialog onCreateDialog(@Nullable Bundle state) {
-        BottomSheetDialog dialog = (BottomSheetDialog) super.onCreateDialog(state);
-        // 一覧を動かすつもりで画面を閉じて、編集中の内容が消えるのを防ぐ
-        dialog.getBehavior().setDraggable(false);
-        dialog.getBehavior().setSkipCollapsed(true);
-        dialog.getBehavior().setState(BottomSheetBehavior.STATE_EXPANDED);
-        return dialog;
-    }
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup parent, Bundle state) {
@@ -72,15 +53,13 @@ public class OrderSheet extends BottomSheetDialogFragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
         rates = state == null ? null : state.getIntArray(KEY_RATES);
-        game = new ViewModelProvider(requireActivity()).get(GameViewModel.class);
-        game.getScreen().observe(getViewLifecycleOwner(), screen -> {
-            order = screen.order;
-            if (order == null) {
-                dismiss();
-            } else {
-                refresh();
-            }
-        });
+        super.onViewCreated(view, state);
+    }
+
+    @Override
+    void refresh(OrderData order) {
+        this.order = order;
+        refresh();
     }
 
     @Override

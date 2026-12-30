@@ -155,6 +155,14 @@ public class SelectionData {
 	}
 	
 	
+	/**
+	 * 移動先を選べる行動か？
+	 * @return 選べるならtrue
+	 */
+	public boolean canChooseLocation() {
+		return (move != 0) && (move != 5);
+	}
+	
 	/** シグネチャ */
 	public final SG signature;
 

@@ -48,4 +48,21 @@
         <item>他国どうしの仲を裂く。</item>
         <item>体力を回復する。</item>
     </string-array>
+    <string name="people">仲間</string>
+    <string name="people_title">%1$sの仲間(%2$d人)</string>
+    <string name="people_note">押すと、1人ずつ行動を決められます</string>
+    <string name="person_place">%1$s(%2$s)</string>
+    <string name="person_no_place">住所不定</string>
+    <string name="person_no_action">未定</string>
+    <string name="person_move">%1$s → %2$s</string>
+    <string name="person_short_mp">%1$s(MP不足)</string>
+    <string name="person_power">HP%1$d　MP%2$d　STR%3$d</string>
+    <string name="person_detail">所属: %1$s\nお金: %2$d\n住所: %3$s(技術力%4$d)\nHP: %5$d　MP: %6$d\nSTR(強さ): %7$d</string>
+    <string name="person_select">行動: %1$s ▼</string>
+    <string name="person_to">移動先: %1$s ▼</string>
+    <string name="person_stay">移動しない</string>
+    <string name="person_cost">%1$s MP%2$+d</string>
+    <string name="person_warning">MPが足りないので、この行動は失敗します</string>
+    <string name="person_note">選ぶとすぐに決まります。「行動」の画面で「反映」を押すと、全員の行動が選び直されます。</string>
+    <string name="person_back">戻る</string>
 </resources>

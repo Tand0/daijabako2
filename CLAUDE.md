@@ -18,7 +18,7 @@ Swing版の全ソースは、旧リポジトリの履歴(プロジェクトの�
 1. (済)`State.java`を移植する。画面側の窓口は`GameView`、マップサイズとミニイベント画像名の定数は`GameConst`。
 2. (済)`XMLData`は`InputStream`を受け取る。アプリでは`GameData.load(context)`で`assets/xml/data.xml`を読み、`new State(view, data)`に渡す。データはゲーム中に書き換わるので、新しいゲームごとに読み直す。
 3. (済)最小限の画面でシナリオを進められる。`GameViewModel`がゲームを別スレッドで動かし(`GameView`の実装もここ)、画面の内容を`Screen`として`MainActivity`に渡す。表の呼び出しはまだ空。
-4. マップ(済) → 行動選択(済) → 人物情報 → 各種の表、の順に画面を移植する。マップは`MapView`で、`MapData`(ゲームの状態の写し)を描く。画面からゲームの状態を直接読み書きせず、写しと`State`の`action`などを使う。行動選択は`OrderSheet`(写しは`OrderData`)。
+4. マップ(済) → 行動選択(済) → 人物情報(済) → 各種の表、の順に画面を移植する。マップは`MapView`で、`MapData`(ゲームの状態の写し)を描く。画面からゲームの状態を直接読み書きせず、写しと`State`の`action`などを使う。自分のターンだけ開ける画面は`TurnSheet`を継承する。行動選択は`OrderSheet`(写しは`OrderData`)、人物情報は`PeopleSheet`(一覧)と`PersonSheet`(1人、写しは`PersonData`)。
 5. バックグラウンド移行、途中経過の保存に対応する(画面回転でゲームが続くのは対応済み)。
 
 `State.run()`は無限ループなので、UIスレッドとは別のスレッドで動かす。

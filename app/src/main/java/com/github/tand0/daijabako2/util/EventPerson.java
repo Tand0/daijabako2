@@ -126,6 +126,26 @@ public class EventPerson extends Event {
 	}
 	
 	/**
+	 * 行動によるMPの増減。STRによる補正を含む
+	 * @param selection 行動内容
+	 * @return MPの増加量
+	 */
+	public int getMpChange(SelectionData selection) {
+		return Math.min(str, 5) + selection.mp;
+	}
+	
+	/**
+	 * 行動するためのMPがあるか？
+	 * MPが増える行動は、MPがなくても実行できる
+	 * @param selection 行動内容
+	 * @return 行動できるならtrue
+	 */
+	public boolean hasEnoughMp(SelectionData selection) {
+		int change = getMpChange(selection);
+		return (0 < mp + change) || (0 <= change);
+	}
+	
+	/**
 	 * 所属国の設定
 	 * @param contry 所属国
 	 */

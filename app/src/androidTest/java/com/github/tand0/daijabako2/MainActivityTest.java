@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.fail;
 
 import android.graphics.Rect;
@@ -17,6 +18,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
@@ -24,6 +26,7 @@ import com.github.tand0.daijabako2.util.EventContry;
 import com.github.tand0.daijabako2.util.EventLocation;
 import com.github.tand0.daijabako2.util.GameConst;
 import com.github.tand0.daijabako2.util.Message;
+import com.github.tand0.daijabako2.util.SelectionData;
 import com.github.tand0.daijabako2.util.State;
 
 import org.junit.Test;
@@ -185,14 +188,67 @@ public class MainActivityTest {
             for (int i = 0; i < 60 && !closed.get(); i++) {
                 SystemClock.sleep(50);
                 scenario.onActivity(a -> closed.set(
-                        a.getSupportFragmentManager().findFragmentByTag(OrderSheet.TAG) == null));
+                        a.getSupportFragmentManager().findFragmentByTag("OrderSheet") == null));
             }
             assertTrue(closed.get());
         }
     }
 
+    @Test
+    public void 仲間を選んで行動と移動先を決められる() {
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            pressUntil(scenario, Screen.Phase.MY_TURN);
+            scenario.onActivity(a -> a.findViewById(R.id.people).performClick());
+            waitForLayout(scenario);
+            AtomicReference<PersonData> person = new AtomicReference<>();
+            scenario.onActivity(a -> {
+                person.set(game(a).getScreen().getValue().order.people.get(0));
+                RecyclerView list = a.getSupportFragmentManager().findFragmentByTag("PeopleSheet")
+                        .requireView().findViewById(R.id.people_list);
+                list.findViewHolderForAdapterPosition(0).itemView.performClick();
+            });
+            // 選んだ人の顔が、マップにも出る
+            waitForMap(scenario, map -> 0 <= map.personPlace
+                    && map.places.get(map.personPlace).location == person.get().location);
+
+            // 1人の画面と一覧は、画面を作り直しても残る
+            scenario.recreate();
+            scenario.onActivity(a -> {
+                assertNotNull(a.getSupportFragmentManager().findFragmentByTag("PeopleSheet"));
+                assertNotNull(a.getSupportFragmentManager().findFragmentByTag("PersonSheet"));
+            });
+
+            State[] state = new State[1];
+            SelectionData fight = SelectionData.getSignatureToSelectionData(SelectionData.SG.FT);
+            SelectionData rest = SelectionData.getSignatureToSelectionData(SelectionData.SG.SL);
+            EventLocation next = person.get().nextLocations.get(0);
+            scenario.onActivity(a -> {
+                state[0] = game(a).getState();
+                state[0].setSelection(person.get().person, fight);
+                state[0].setToLocation(person.get().person, next);
+            });
+            waitForOrder(scenario, order -> order.people.get(0).selection == fight
+                    && order.people.get(0).toLocation == next);
+            scenario.onActivity(a -> {
+                View view = a.getSupportFragmentManager().findFragmentByTag("PersonSheet").requireView();
+                assertTrue(((TextView) view.findViewById(R.id.person_to)).getText().toString()
+                        .contains(next.getTitle()));
+            });
+
+            // 休憩では移動しない。移動先も選べない
+            state[0].setSelection(person.get().person, rest);
+            state[0].setToLocation(person.get().person, next);
+            SystemClock.sleep(300);
+            waitForOrder(scenario, order -> order.people.get(0).selection == rest
+                    && order.people.get(0).toLocation == null);
+            scenario.onActivity(a -> assertEquals(View.GONE,
+                    a.getSupportFragmentManager().findFragmentByTag("PersonSheet").requireView()
+                            .findViewById(R.id.person_to).getVisibility()));
+        }
+    }
+
     private static View sheet(MainActivity a) {
-        return a.getSupportFragmentManager().findFragmentByTag(OrderSheet.TAG).requireView();
+        return a.getSupportFragmentManager().findFragmentByTag("OrderSheet").requireView();
     }
 
     private static void press(MainActivity a, int row, int buttonId, int times) {

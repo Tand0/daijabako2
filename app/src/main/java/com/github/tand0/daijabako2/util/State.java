@@ -497,6 +497,57 @@ public class State {
 	}
 	
 	/**
+	 * 1人の行動を決める。移動先も、行動に合わせて選び直される
+	 * @param person 自国の人
+	 * @param selection 行動内容
+	 */
+	public void setSelection(EventPerson person,SelectionData selection) {
+		try {
+			bQueue.put(()->{
+				if (canOrder(person)) {
+					person.setSelection(selection);
+					d.invokeMovePersion(person);
+				}
+			});
+		} catch (InterruptedException e) {
+			e.printStackTrace();
+		}
+	}
+	
+	/**
+	 * 1人の移動先を決める
+	 * @param person 自国の人
+	 * @param toLocation 隣の地域(移動しないときはnull)
+	 */
+	public void setToLocation(EventPerson person,EventLocation toLocation) {
+		try {
+			bQueue.put(()->{
+				if (canOrder(person)
+						&& (person.getSelection() != null)
+						&& person.getSelection().canChooseLocation()
+						&& ((toLocation == null)
+							|| person.getLocation().getLocationSet().contains(toLocation))) {
+					person.setToLocation(toLocation);
+				}
+			});
+		} catch (InterruptedException e) {
+			e.printStackTrace();
+		}
+	}
+	
+	/**
+	 * いま命令できる人か？
+	 * @param person 人
+	 * @return 自分のターンの、生きている自国の人ならtrue
+	 */
+	private boolean canOrder(EventPerson person) {
+		return (now == NOW.SELECT_CONT_WAIT)
+				&& (person.getContry() == myContry)
+				&& person.isAlive()
+				&& (person.getLocation() != null);
+	}
+	
+	/**
 	 * マップ上の地域の表示位置を動かす
 	 * @param location 地域
 	 * @param x x
@@ -527,6 +578,10 @@ public class State {
 	protected EventSinario findEvent() {
 		if (now == NOW.MAP_MOVE) {
 			return null; // ここではイベントは絶対に起きない
+		}
+		if (now == NOW.SELECT_CONT_WAIT) {
+			// 人物を選ぶとmyPersonが変わるので、行動前にその人のイベントが起きないようにする
+			return null;
 		}
 		int priority = Integer.MAX_VALUE;
 		EventSinario sinario = null;
@@ -824,9 +879,8 @@ public class State {
 				+ myPerson.getSelection().title + "」した%b");
 		//
 		// mpの消費
-		int mp = myPerson.getStr() < 5 ?  myPerson.getStr() : 5; //補正
-		mp = mp + myPerson.getSelection().mp ;
-		if ((myPerson.getMp() + mp <= 0) && (mp < 0)) {
+		int mp = myPerson.getMpChange(myPerson.getSelection());
+		if (!myPerson.hasEnoughMp(myPerson.getSelection())) {
 			// 自身のMPが０以下でも行動が増える方向のものは実行できる
 			addMessage("%aには行動するためのMPがなかった%b");
 			myPerson.setMp(myPerson.getMp() + 10); // 回復させてあげる
