@@ -1,0 +1,65 @@
+package com.github.tand0.daijabako2;
+
+import com.github.tand0.daijabako2.util.Message;
+
+import java.util.Collections;
+import java.util.List;
+
+/** ある時点の画面の内容。作ったあとは変わらない */
+final class Screen {
+
+    /** 進行の段階。押せるボタンが変わる */
+    enum Phase {
+        /** 読み込み中 */
+        LOADING,
+        /** タイトル */
+        TITLE,
+        /** シナリオの進行中 */
+        STORY,
+        /** 自分のターンの終了待ち */
+        MY_TURN,
+        /** ゲーム終了 */
+        END,
+        /** データを読み込めなかった */
+        ERROR
+    }
+
+    /** メッセージの1行 */
+    static final class Line {
+        final Message.TYPE type;
+        final String text;
+
+        Line(Message.TYPE type, String text) {
+            this.type = type;
+            this.text = text;
+        }
+    }
+
+    static final Screen LOADING =
+            new Screen(Phase.LOADING, null, null, null, "", Collections.emptyList(), 0);
+    static final Screen ERROR =
+            new Screen(Phase.ERROR, null, null, null, "", Collections.emptyList(), 0);
+
+    final Phase phase;
+    /** 背景の画像(ないときはnull) */
+    final String background;
+    /** 立ち絵か、でかいイベントの画像(ないときはnull) */
+    final String figure;
+    /** ミニイベントの画像(ないときはnull) */
+    final String miniEvent;
+    final String title;
+    final List<Line> lines;
+    /** 早送りの段階(0は早送りなし) */
+    final int speed;
+
+    Screen(Phase phase, String background, String figure, String miniEvent,
+           String title, List<Line> lines, int speed) {
+        this.phase = phase;
+        this.background = background;
+        this.figure = figure;
+        this.miniEvent = miniEvent;
+        this.title = title;
+        this.lines = lines;
+        this.speed = speed;
+    }
+}

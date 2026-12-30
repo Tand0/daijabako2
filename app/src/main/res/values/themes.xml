@@ -1,6 +1,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Base.Theme.DaiJabako2" parent="Theme.Material3.DayNight.NoActionBar">
+    <!-- メッセージ欄が常に白いので、ダークモードでも明るい配色を使う -->
+    <style name="Base.Theme.DaiJabako2" parent="Theme.Material3.Light.NoActionBar">
         <!-- Customize your light theme here. -->
         <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
     </style>

@@ -16,6 +16,18 @@ public final class GameConst {
 	/** ゲームデータ(assetsからの相対パス) */
 	public static final String DATA_XML = "xml/data.xml";
 
+	/** 背景／通常 */
+	public static final String BACK_NORMAL = "img/dai2.webp";
+
+	/** 背景／移動フェーズ */
+	public static final String BACK_MOVE = "img/dai3.webp";
+
+	/** 背景／マップ作成中 */
+	public static final String BACK_MAP = "img/map2.webp";
+
+	/** ナレーヌの立ち絵 */
+	public static final String NARRATOR = "img/nal.webp";
+
 	/** ミニイベント／死んだ */
 	public static final String EVENT_DEAD = "img/dead.webp";
 

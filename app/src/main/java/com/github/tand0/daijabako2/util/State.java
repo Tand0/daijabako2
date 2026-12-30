@@ -139,6 +139,7 @@ public class State {
 	/**
 	 * 実処理部分。
 	 * 無限ループなので、UIスレッドとは別のスレッドで動かすこと。
+	 * 終わらせるときは、そのスレッドに割り込み(interrupt)をかける。
 	 */
 	public void run() {
 		//
@@ -203,7 +204,7 @@ public class State {
 					view.showBase(this.bigEvent,showTableEtc,showTableEtc);
 				}
 			} catch (InterruptedException e) {
-				/*EMPTY*/
+				return; // 画面側から終了を指示された
 			}
     	}
 	}
@@ -295,6 +296,8 @@ public class State {
 			// 表データの更新
 			view.updateTableValue();
 			now = NOW.SELECT_CONT_WAIT;
+			// 前のターンで終了ボタンが連打されていても、このターンは飛ばさない
+			turnEndFlag = false;
 			// 状態表示
 			view.showBase(this.bigEvent,true,true);
 			break;

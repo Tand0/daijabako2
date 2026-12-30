@@ -1,3 +1,13 @@
 <resources>
     <string name="app_name">だいじゃばこ2</string>
+    <string name="next">＞</string>
+    <string name="next_description">次へ進む</string>
+    <string name="turn_end">ターン終了</string>
+    <string name="restart">もう一度遊ぶ</string>
+    <string name="speed_0">早送り</string>
+    <string name="speed_1">ちょい速い</string>
+    <string name="speed_2">てら速い</string>
+    <string name="speed_3">すんげー速い</string>
+    <string name="press_next">右下の ＞ ボタンを押すじゃば</string>
+    <string name="load_error">ゲームデータを読み込めませんでした。\nアプリを入れ直してください。</string>
 </resources>
