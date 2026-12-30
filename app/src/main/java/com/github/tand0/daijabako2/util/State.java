@@ -494,6 +494,23 @@ public class State {
 	}
 	
 	/**
+	 * マップ上の地域の表示位置を動かす
+	 * @param location 地域
+	 * @param x x
+	 * @param y y
+	 */
+	public void moveLocation(EventLocation location,int x,int y) {
+		try {
+			bQueue.put(()->{
+				location.setX(x);
+				location.setY(y);
+			});
+		} catch (InterruptedException e) {
+			e.printStackTrace();
+		}
+	}
+	
+	/**
 	 * 現在のカ国情報 
 	 * @return 現在の国情報
 	 */

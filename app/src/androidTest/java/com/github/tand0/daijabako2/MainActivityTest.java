@@ -7,8 +7,10 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import android.graphics.Rect;
 import android.graphics.drawable.BitmapDrawable;
 import android.os.SystemClock;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -27,7 +29,10 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 /** ボタンの操作だけでシナリオを進められることを確かめる */
 @RunWith(AndroidJUnit4.class)
@@ -87,9 +92,91 @@ public class MainActivityTest {
             });
             pressUntilMessage(scenario, "攻撃");
             assertTrue(hasMiniEvent(scenario));
+            waitForLayout(scenario);
+            // 絵はマップに重ならず、見える大きさで下に出る
+            scenario.onActivity(a -> {
+                Rect map = new Rect();
+                Rect event = new Rect();
+                assertTrue(a.findViewById(R.id.map_panel).getGlobalVisibleRect(map));
+                assertTrue(a.findViewById(R.id.mini_event).getGlobalVisibleRect(event));
+                assertTrue(map.bottom <= event.top);
+                assertTrue(80 * a.getResources().getDisplayMetrics().density <= event.height());
+            });
             pressUntilMessage(scenario, "終わり");
             assertFalse(hasMiniEvent(scenario));
         }
+    }
+
+    @Test
+    public void マップで地域を選んで動かせる() {
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            pressUntil(scenario, Screen.Phase.MY_TURN);
+            waitForLayout(scenario);
+
+            // 全体を囲むと、すべて選ばれる
+            scenario.onActivity(a -> {
+                View map = a.findViewById(R.id.map);
+                drag(map, 1, 1, map.getWidth() - 1, map.getHeight() - 1);
+            });
+            waitForMap(scenario, map -> selected(map).size() == map.places.size());
+
+            // タップすると、その1つだけが選ばれる
+            scenario.onActivity(a -> {
+                MapView map = a.findViewById(R.id.map);
+                drag(map, map.viewX(0), map.viewY(0), map.viewX(0), map.viewY(0));
+            });
+            waitForMap(scenario, map -> selected(map).size() == 1);
+
+            // 選んだ地域をなぞると、指を離した位置に動く。端では余白が残る
+            AtomicReference<EventLocation> target = new AtomicReference<>();
+            scenario.onActivity(a -> {
+                MapView map = a.findViewById(R.id.map);
+                List<MapData.Place> places = game(a).getScreen().getValue().map.places;
+                MapData.Place place = selected(game(a).getScreen().getValue().map).get(0);
+                target.set(place.location);
+                int index = places.indexOf(place);
+                drag(map, map.viewX(index), map.viewY(index), map.getWidth(), map.getHeight() / 2f);
+            });
+            waitForMap(scenario, map -> selected(map).size() == 1
+                    && selected(map).get(0).location == target.get()
+                    && selected(map).get(0).x == GameConst.WINDOW_MAP_X - 4
+                    && Math.abs(selected(map).get(0).y - GameConst.WINDOW_MAP_Y / 2) <= 1);
+        }
+    }
+
+    private static List<MapData.Place> selected(MapData map) {
+        return map.places.stream().filter(place -> place.selected).collect(Collectors.toList());
+    }
+
+    private static void drag(View view, float x1, float y1, float x2, float y2) {
+        long time = SystemClock.uptimeMillis();
+        float[][] steps = {{x1, y1}, {(x1 + x2) / 2, (y1 + y2) / 2}, {x2, y2}, {x2, y2}};
+        int[] actions = {MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE,
+                MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP};
+        for (int i = 0; i < steps.length; i++) {
+            MotionEvent event = MotionEvent.obtain(
+                    time, time + i * 10, actions[i], steps[i][0], steps[i][1], 0);
+            view.dispatchTouchEvent(event);
+            event.recycle();
+        }
+    }
+
+    private static void waitForLayout(ActivityScenario<MainActivity> scenario) {
+        AtomicReference<Integer> width = new AtomicReference<>(0);
+        for (int i = 0; i < 100 && width.get() == 0; i++) {
+            SystemClock.sleep(50);
+            scenario.onActivity(a -> width.set(a.findViewById(R.id.map).getWidth()));
+        }
+        assertTrue(0 < width.get());
+    }
+
+    private static void waitForMap(ActivityScenario<MainActivity> scenario, Predicate<MapData> goal) {
+        AtomicReference<Boolean> done = new AtomicReference<>(false);
+        for (int i = 0; i < 60 && !done.get(); i++) {
+            SystemClock.sleep(50);
+            scenario.onActivity(a -> done.set(goal.test(game(a).getScreen().getValue().map)));
+        }
+        assertTrue("マップが期待した状態にならない", done.get());
     }
 
     /** 最後のメッセージが指定の文になるまで「＞」を押す */

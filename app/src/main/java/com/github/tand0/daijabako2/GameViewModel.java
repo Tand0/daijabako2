@@ -1,6 +1,7 @@
 package com.github.tand0.daijabako2;
 
 import android.app.Application;
+import android.graphics.Bitmap;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -89,6 +90,9 @@ public class GameViewModel extends AndroidViewModel {
         private String title = "";
         private String miniEvent;
         private String bigEvent;
+        private final MapTerrain mapTerrain = new MapTerrain();
+        private Bitmap terrain;
+        private boolean mapVisible;
 
         private void play() {
             try {
@@ -132,18 +136,22 @@ public class GameViewModel extends AndroidViewModel {
 
         @Override
         public void changeMap() {
-            // マップは残作業4で移植する
+            mapTerrain.change();
+            terrain = Bitmap.createBitmap(mapTerrain.getPixels(),
+                    MapTerrain.WIDTH, MapTerrain.HEIGHT, Bitmap.Config.ARGB_8888);
         }
 
         @Override
         public void showMap() {
-            // マップは残作業4で移植する
+            // この直後に必ずaddMessageとshowBaseが呼ばれるので、表示はそこで行う
+            mapVisible = true;
         }
 
         private Screen createScreen() {
             Screen.Phase phase = Screen.Phase.STORY;
             String background = GameConst.BACK_NORMAL;
             String figure = bigEvent != null ? bigEvent : GameConst.NARRATOR;
+            MapData map = mapVisible && bigEvent == null ? MapData.of(game, terrain) : null;
             switch (game.getNow()) {
                 case START_PRE:
                 case START:
@@ -152,7 +160,7 @@ public class GameViewModel extends AndroidViewModel {
                     figure = null;
                     break;
                 case MAP_MOVE:
-                    background = GameConst.BACK_MAP;
+                    map = MapData.terrainOnly(terrain);
                     break;
                 case SELECT_CONT_WAIT:
                     phase = Screen.Phase.MY_TURN;
@@ -169,7 +177,7 @@ public class GameViewModel extends AndroidViewModel {
                     break;
                 default:
             }
-            return new Screen(phase, background, figure, miniEvent, title,
+            return new Screen(phase, background, figure, miniEvent, map, title,
                     new ArrayList<>(lines), game.getSpeedUpFlag());
         }
 

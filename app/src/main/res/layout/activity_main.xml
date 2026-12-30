@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -20,25 +21,138 @@
         android:orientation="vertical">
 
         <FrameLayout
+            android:id="@+id/scene"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="3">
 
-            <ImageView
-                android:id="@+id/figure"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:importantForAccessibility="no"
-                android:scaleType="fitEnd"
-                android:layout_marginTop="8dp" />
+                android:orientation="vertical">
 
-            <ImageView
-                android:id="@+id/mini_event"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:layout_margin="16dp"
-                android:importantForAccessibility="no"
-                android:scaleType="fitCenter" />
+                <androidx.constraintlayout.widget.ConstraintLayout
+                    android:id="@+id/map_panel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@color/panel"
+                    android:visibility="gone">
+
+                    <com.github.tand0.daijabako2.MapView
+                        android:id="@+id/map"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/map_description"
+                        android:layout_marginTop="8dp"
+                        app:layout_constrainedHeight="true"
+                        app:layout_constrainedWidth="true"
+                        app:layout_constraintBottom_toTopOf="@id/map_legend"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toTopOf="parent"
+                        app:layout_constraintVertical_chainStyle="packed" />
+
+                    <TextView
+                        android:id="@+id/map_legend"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingHorizontal="8dp"
+                        android:text="@string/map_legend"
+                        android:textColor="@color/message_narrator"
+                        android:textSize="12sp"
+                        app:layout_constraintBottom_toTopOf="@id/map_options"
+                        app:layout_constraintTop_toBottomOf="@id/map" />
+
+                    <HorizontalScrollView
+                        android:id="@+id/map_options"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:scrollbars="none"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        app:layout_constraintTop_toBottomOf="@id/map_legend">
+
+                        <com.google.android.material.chip.ChipGroup
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:paddingHorizontal="8dp"
+                            app:singleLine="true">
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/map_person"
+                                style="@style/Widget.Material3.Chip.Filter.Elevated"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:checked="true"
+                                android:text="@string/option_person" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/map_location"
+                                style="@style/Widget.Material3.Chip.Filter.Elevated"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:checked="true"
+                                android:text="@string/option_location" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/map_country"
+                                style="@style/Widget.Material3.Chip.Filter.Elevated"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/option_country" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/map_member"
+                                style="@style/Widget.Material3.Chip.Filter.Elevated"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/option_member" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/map_technic"
+                                style="@style/Widget.Material3.Chip.Filter.Elevated"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/option_technic" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/map_near"
+                                style="@style/Widget.Material3.Chip.Filter.Elevated"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/option_near" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/map_picture"
+                                style="@style/Widget.Material3.Chip.Filter.Elevated"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/option_picture" />
+                        </com.google.android.material.chip.ChipGroup>
+                    </HorizontalScrollView>
+                </androidx.constraintlayout.widget.ConstraintLayout>
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1">
+
+                    <ImageView
+                        android:id="@+id/figure"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:layout_marginTop="8dp"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitEnd" />
+
+                    <ImageView
+                        android:id="@+id/mini_event"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:layout_margin="8dp"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitStart" />
+                </FrameLayout>
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/notice"

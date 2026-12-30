@@ -1,17 +1,14 @@
 package com.github.tand0.daijabako2;
 
 import android.content.res.Configuration;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.StyleSpan;
-import android.util.Log;
-import android.util.LruCache;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -24,11 +21,11 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.widget.NestedScrollView;
 import androidx.lifecycle.ViewModelProvider;
 
+import com.github.tand0.daijabako2.util.EventLocation;
 import com.github.tand0.daijabako2.util.State;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.chip.Chip;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.List;
 import java.util.Objects;
 
@@ -38,9 +35,10 @@ public class MainActivity extends AppCompatActivity {
     private static final int[] SPEED_LABELS = {
             R.string.speed_0, R.string.speed_1, R.string.speed_2, R.string.speed_3};
 
-    private final LruCache<String, Bitmap> images = new LruCache<>(6);
-
+    private AssetImages images;
     private GameViewModel game;
+    private MapView mapView;
+    private View mapPanel;
     private NestedScrollView messageScroll;
     private TextView titleView;
     private TextView messageView;
@@ -58,10 +56,12 @@ public class MainActivity extends AppCompatActivity {
             Insets bars = insets.getInsets(
                     WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            Insets gestures = insets.getInsets(WindowInsetsCompat.Type.systemGestures());
+            setMapFrame(gestures.left - bars.left, gestures.right - bars.right);
             return insets;
         });
 
-        if (getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE) {
+        if (isLandscape()) {
             arrangeSideBySide();
         }
 
@@ -76,6 +76,7 @@ public class MainActivity extends AppCompatActivity {
         game = new ViewModelProvider(this).get(GameViewModel.class);
         nextButton.setOnClickListener(v -> game.action(State.ACTION_TYPE.IGNRE));
         speedButton.setOnClickListener(v -> game.action(State.ACTION_TYPE.SPEED_UP));
+        setUpMap();
         game.getScreen().observe(this, this::show);
     }
 
@@ -89,10 +90,76 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    /** 端からなぞると「戻る」と判定される幅を避けて、マップの左右に枠を空ける */
+    private void setMapFrame(int left, int right) {
+        int min = dp(8);
+        ViewGroup.MarginLayoutParams params =
+                (ViewGroup.MarginLayoutParams) findViewById(R.id.map).getLayoutParams();
+        params.leftMargin = Math.max(min, left + dp(4));
+        // 横向きでは右隣にメッセージ欄があるので、広い枠はいらない
+        params.rightMargin = isLandscape() ? min : Math.max(min, right + dp(4));
+        findViewById(R.id.map).setLayoutParams(params);
+    }
+
+    private boolean isLandscape() {
+        return getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private void setUpMap() {
+        images = new AssetImages(this);
+        mapView = findViewById(R.id.map);
+        mapPanel = findViewById(R.id.map_panel);
+        mapView.setUp(images, new MapView.Listener() {
+            @Override
+            public void onSelect(List<EventLocation> locations) {
+                State state = game.getState();
+                if (state != null) {
+                    state.action(locations, null);
+                }
+            }
+
+            @Override
+            public void onMove(EventLocation location, int x, int y) {
+                State state = game.getState();
+                if (state != null) {
+                    state.moveLocation(location, x, y);
+                }
+            }
+        });
+        // 凡例と切り替えボタンを含めて7割までにし、残りに立ち絵と場面の絵を出す
+        findViewById(R.id.scene).addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (b - t != ob - ot) {
+                int limit = Math.max(dp(80), (b - t) * 7 / 10 - dp(80));
+                v.post(() -> mapView.setHeightLimit(limit));
+            }
+        });
+        setUpOption(R.id.map_person, MapView.Option.PERSON);
+        setUpOption(R.id.map_location, MapView.Option.LOCATION);
+        setUpOption(R.id.map_country, MapView.Option.COUNTRY);
+        setUpOption(R.id.map_member, MapView.Option.MEMBER);
+        setUpOption(R.id.map_technic, MapView.Option.TECHNIC);
+        setUpOption(R.id.map_near, MapView.Option.NEAR);
+        setUpOption(R.id.map_picture, MapView.Option.PICTURE);
+    }
+
+    /** 画面の回転後に選択が復元されたときも、リスナー経由でマップに伝わる */
+    private void setUpOption(int chipId, MapView.Option option) {
+        Chip chip = findViewById(chipId);
+        mapView.setOption(option, chip.isChecked());
+        chip.setOnCheckedChangeListener((view, checked) -> mapView.setOption(option, checked));
+    }
+
     private void show(Screen screen) {
         setImage(R.id.background, screen.background);
         setImage(R.id.figure, screen.figure);
         setImage(R.id.mini_event, screen.miniEvent);
+
+        mapPanel.setVisibility(screen.map == null ? View.GONE : View.VISIBLE);
+        mapView.show(screen.map, screen.phase == Screen.Phase.MY_TURN);
 
         boolean playing = screen.phase == Screen.Phase.STORY || screen.phase == Screen.Phase.MY_TURN;
         nextButton.setEnabled(playing || screen.phase == Screen.Phase.TITLE);
@@ -164,21 +231,6 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         view.setTag(name);
-        view.setImageBitmap(name == null ? null : loadImage(name));
-    }
-
-    private Bitmap loadImage(String name) {
-        Bitmap image = images.get(name);
-        if (image == null) {
-            try (InputStream in = getAssets().open(name)) {
-                image = BitmapFactory.decodeStream(in);
-            } catch (IOException e) {
-                Log.w("MainActivity", "画像を読み込めません: " + name, e);
-            }
-            if (image != null) {
-                images.put(name, image);
-            }
-        }
-        return image;
+        view.setImageBitmap(images.load(name, 1));
     }
 }

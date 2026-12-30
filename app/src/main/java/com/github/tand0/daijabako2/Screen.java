@@ -36,9 +36,9 @@ final class Screen {
     }
 
     static final Screen LOADING =
-            new Screen(Phase.LOADING, null, null, null, "", Collections.emptyList(), 0);
+            new Screen(Phase.LOADING, null, null, null, null, "", Collections.emptyList(), 0);
     static final Screen ERROR =
-            new Screen(Phase.ERROR, null, null, null, "", Collections.emptyList(), 0);
+            new Screen(Phase.ERROR, null, null, null, null, "", Collections.emptyList(), 0);
 
     final Phase phase;
     /** 背景の画像(ないときはnull) */
@@ -47,17 +47,20 @@ final class Screen {
     final String figure;
     /** ミニイベントの画像(ないときはnull) */
     final String miniEvent;
+    /** マップ(表示しないときはnull) */
+    final MapData map;
     final String title;
     final List<Line> lines;
     /** 早送りの段階(0は早送りなし) */
     final int speed;
 
     Screen(Phase phase, String background, String figure, String miniEvent,
-           String title, List<Line> lines, int speed) {
+           MapData map, String title, List<Line> lines, int speed) {
         this.phase = phase;
         this.background = background;
         this.figure = figure;
         this.miniEvent = miniEvent;
+        this.map = map;
         this.title = title;
         this.lines = lines;
         this.speed = speed;

@@ -10,4 +10,15 @@
     <string name="speed_3">すんげー速い</string>
     <string name="press_next">右下の ＞ ボタンを押すじゃば</string>
     <string name="load_error">ゲームデータを読み込めませんでした。\nアプリを入れ直してください。</string>
+    <string name="map_description">マップ。自分のターンに、タップで地域を選び、なぞって動かせます</string>
+    <string name="map_legend"><font color="#D32F2F">●</font>自国　<font color="#1565C0">●</font>他国　<font color="#424242">●</font>空き地　<font color="#F9A825">●</font>選択中　×人がいる(<font color="#7B1FA2">×</font>戦闘)</string>
+    <string name="map_member">自国%1$d人・他国%2$d人</string>
+    <string name="map_technic">技術力%1$d</string>
+    <string name="option_person">人物</string>
+    <string name="option_location">地域</string>
+    <string name="option_country">国名</string>
+    <string name="option_member">人数</string>
+    <string name="option_technic">技術力</string>
+    <string name="option_near">近接</string>
+    <string name="option_picture">絵地図</string>
 </resources>

@@ -7,4 +7,11 @@
     <color name="message_narrator">#FF000000</color>
     <color name="message_friend">#FF600000</color>
     <color name="message_enemy">#FF000060</color>
+    <color name="map_mine">#FFD32F2F</color>
+    <color name="map_other">#FF1565C0</color>
+    <color name="map_none">#FF424242</color>
+    <color name="map_selected">#FFFFD600</color>
+    <color name="map_battle">#FF7B1FA2</color>
+    <color name="map_edge">#99FFFFFF</color>
+    <color name="map_frame">#FF6D4C2F</color>
 </resources>
